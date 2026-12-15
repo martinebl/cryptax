@@ -1,9 +1,10 @@
 <script lang="ts">
-  import type { CustomImporterConfig, Transaction } from '$lib/types';
+  import type { CustomImporterConfig, PriceBatch, PriceSet, Transaction } from '$lib/types';
   import type { CostBasisMethod, CountryConfig } from '$lib/types/tax-rules';
-  import { setCryptoConverter, setCurrentPriceFetcher, setPersistPriceEntry } from '$lib/context';
+  import { setCryptoConverter, setCurrentPriceFetcher } from '$lib/context';
   import { createCoinGeckoCryptoToFiatConverter, preflightResolve, setUserResolutions, type CoinListEntry } from '$lib/converters/coingecko';
-  import { createCsvCryptoToFiatConverter, loadCsvPrices } from '$lib/converters/csv-prices';
+  import { createFiatAndStablecoinConverter, createPriceSetConverter } from '$lib/converters/price-sets';
+  import { mergeBatches, neededDays, removeSet, repriceTransactions } from '$lib/prices';
   import { createLayeredCryptoToFiatConverter } from '$lib/converters/layered';
   import { createFrankfurterFiatConverter } from '$lib/converters/frankfurter';
   import { createCoinGeckoCurrentPriceFetcher } from '$lib/converters/current-prices';
@@ -11,12 +12,13 @@
   import ImportPage from '$lib/components/ImportPage.svelte'
   import ResultsPage from '$lib/components/ResultsPage.svelte'
   import ImportersPage from '$lib/components/importers/ImportersPage.svelte'
+  import PricesPage from '$lib/components/prices/PricesPage.svelte'
   import TestResultsPage from '$lib/components/TestResultsPage.svelte'
   import CoinDisambiguator from '$lib/components/CoinDisambiguator.svelte'
   import ThemeToggle from '$lib/components/common/ThemeToggle.svelte'
   import UpdateButton from '$lib/components/common/UpdateButton.svelte'
   import { availableCountries, findCountry, allowedCostBasisMethods } from '$lib/rules';
-  import { createCustomImporterRepository, createIndexedDBStorage, createPriceRepository, createTransactionRepository } from '$lib/storage';
+  import { createCustomImporterRepository, createIndexedDBStorage, createPriceSetRepository, createTransactionRepository } from '$lib/storage';
   import { initTheme } from '$lib/theme';
   import { version } from '../version.json';
 
@@ -83,19 +85,18 @@
   const allowedMethodsForCountry = $derived(countryConfig ? allowedCostBasisMethods(countryConfig) : []);
   const effectiveCostBasisMethod = $derived(costBasisMethod ?? countryConfig?.defaultCostBasisMethod ?? 'fifo');
 
-  const priceRepo = createPriceRepository(storage);
+  const priceSetRepo = createPriceSetRepository(storage);
+  // Replaced, never changed in place; the converters read the current value on every lookup.
+  let priceSets = $state.raw<PriceSet[]>([]);
+  priceSetRepo.load().then((stored) => {
+    priceSets = stored;
+  }).catch((e) => console.error('Failed to load stored price data', e));
 
-  let pricesByAsset = $state(loadCsvPrices());
+  const fiatConverter = createFrankfurterFiatConverter();
+  /** Steps 1 and 2 of the price lookup: fiat and stablecoins, then the user's own price data. */
+  const offlineConverters = [createFiatAndStablecoinConverter(fiatConverter), createPriceSetConverter(() => priceSets, fiatConverter)];
 
-  // Merge user-uploaded prices (stored) over bundled defaults
-  priceRepo.mergeInto(pricesByAsset).catch((e) => console.error('Failed to load stored prices', e));
-
-  setPersistPriceEntry(priceRepo.save);
-
-  setCryptoConverter(createLayeredCryptoToFiatConverter([
-    createCsvCryptoToFiatConverter(pricesByAsset, createFrankfurterFiatConverter()),
-    createCoinGeckoCryptoToFiatConverter(),
-  ]));
+  setCryptoConverter(createLayeredCryptoToFiatConverter([...offlineConverters, createCoinGeckoCryptoToFiatConverter()]));
 
   // Batched current-price lookup for "value today" / unrealized figures.
   setCurrentPriceFetcher(createCoinGeckoCurrentPriceFetcher(createFrankfurterFiatConverter()));
@@ -149,6 +150,28 @@
     navigate('results');
   };
 
+  /** Prices imported transactions still lack, once per asset and UTC day. */
+  const needed = $derived(neededDays(transactions));
+
+  const addPrices = async (batches: PriceBatch[], reprice: boolean): Promise<number> => {
+    const next = mergeBatches(priceSets, batches);
+    await priceSetRepo.save(next);
+    priceSets = next;
+    if (!reprice || !countryConfig) return 0;
+    // Only from the user's data: transactions without a value that the new prices cover.
+    const result = await repriceTransactions(transactions, batches, createLayeredCryptoToFiatConverter(offlineConverters), countryConfig.currency);
+    if (result.priced === 0) return 0;
+    // The whole list goes back, so stored entries line up with it one to one.
+    transactions = (await txRepo.merge(result.transactions)).transactions;
+    return result.priced;
+  };
+
+  const removePrices = async (set: PriceSet) => {
+    const next = removeSet(priceSets, set.asset, set.currency);
+    await priceSetRepo.save(next);
+    priceSets = next;
+  };
+
   const clearTransactions = () => {
     const ok = confirm('This will remove all imported transactions stored in your browser. Continue?');
     if (!ok) return;
@@ -160,7 +183,7 @@
 <div class="flex min-h-svh flex-col">
   <!-- Nav -->
   <header class="border-b border-border bg-surface">
-    <nav class="mx-auto flex h-16 max-w-page items-center justify-between px-6">
+    <nav class="mx-auto flex min-h-16 max-w-page flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-3">
       <button
         class="flex cursor-pointer items-center gap-2.5 border-none bg-transparent"
         onclick={() => navigate('home')}
@@ -168,7 +191,7 @@
         <span class="flex size-7.5 items-center justify-center rounded-full bg-text-heading text-nav font-bold text-accent">K</span>
         <span class="text-[19px] font-bold tracking-tight text-text-heading">Kryptally</span>
       </button>
-      <div class="flex items-center gap-7 text-nav max-md:gap-5">
+      <div class="flex flex-wrap items-center gap-x-7 gap-y-2 text-nav max-md:gap-x-4">
         <button
           class="cursor-pointer border-none bg-transparent transition-colors
             {currentPage === 'home' ? 'font-semibold text-accent' : 'text-text-muted hover:text-text-heading'}"
@@ -191,6 +214,15 @@
           onclick={() => navigate('importers')}
         >
           Importers
+        </button>
+        <button
+          class="border-none bg-transparent transition-colors
+            {countryConfig ? 'cursor-pointer hover:text-text-heading' : 'cursor-not-allowed opacity-40'}
+            {currentPage === 'prices' ? 'font-semibold text-accent' : 'text-text-muted'}"
+          disabled={!countryConfig}
+          onclick={() => navigate('prices')}
+        >
+          Prices
         </button>
         <button
           class="border-none bg-transparent transition-colors
@@ -221,7 +253,8 @@
       <ImportPage
         onImport={handleImport}
         onNavigate={navigate}
-        {pricesByAsset}
+        priceAssetCount={new Set(priceSets.map((s) => s.asset)).size}
+        neededCount={needed.length}
         {countryConfig}
         storedTransactionCount={transactions.length}
         onClearHistory={clearTransactions}
@@ -235,6 +268,15 @@
         configs={customImporters}
         repo={customImporterRepo}
         onConfigsChange={(next) => { customImporters = next; }}
+      />
+    {:else if currentPage === 'prices' && countryConfig}
+      <PricesPage
+        sets={priceSets}
+        {needed}
+        {transactions}
+        currency={countryConfig.currency}
+        onAdd={addPrices}
+        onRemove={removePrices}
       />
     <!-- {:else if currentPage === 'test-results'}
       <TestResultsPage /> -->

@@ -1,8 +1,7 @@
 import type { ComponentProps } from 'svelte';
 import type Badge from '$lib/components/common/Badge.svelte';
 import type { MatchMode, RowKind } from '$lib/types';
-import type { ConfigIssue, IssueSection, WorkedExample } from '$lib/importers/custom';
-import type { Tone } from '$lib/components/common/styles';
+import type { IssueSection, WorkedExample } from '$lib/importers/custom';
 
 export const KIND_LABELS: Record<RowKind, string> = {
   buy: 'Buy',
@@ -53,10 +52,6 @@ export const MATCH_LABELS: Record<MatchMode, string> = {
 };
 
 
-/** How an issue of each severity is marked. */
-export const SEV_ICON: Record<ConfigIssue['sev'], string> = { error: '✕', warn: '⚠' };
-export const SEV_TONE: Record<ConfigIssue['sev'], Extract<Tone, 'danger' | 'warning'>> = { error: 'danger', warn: 'warning' };
-
 export const SECTION_IDS: Record<IssueSection, string> = {
   format: 'sec-format',
   columns: 'sec-columns',
@@ -71,12 +66,6 @@ export const SECTION_LABELS: Record<IssueSection, string> = {
   dates: 'Dates',
   type: 'Type',
   currencies: 'Currencies',
-};
-
-export const DELIMITER_LABELS: Record<',' | ';' | '\t', string> = {
-  ',': 'comma-separated',
-  ';': 'semicolon-separated',
-  '\t': 'tab-separated',
 };
 
 

@@ -3,9 +3,11 @@
   import type { PreviewRow, PreviewSummary } from '$lib/importers/custom';
   import Badge from '$lib/components/common/Badge.svelte';
   import KindBadge from '$lib/components/importers/editor/KindBadge.svelte';
+  import PreviewTable from '$lib/components/csv-editor/PreviewTable.svelte';
+  import type { PreviewLine } from '$lib/components/csv-editor/preview';
+  import { PREVIEW_CELL as CELL } from '$lib/components/csv-editor/preview';
   import { SECTION_IDS } from '$lib/components/importers/labels';
-  import { plural } from '$lib/text';
-  import { BODY, CARD, FIELD_TITLE } from '$lib/components/common/styles';
+  import { formatUtcDay, plural } from '$lib/text';
 
   interface Props {
     /** The rows to show (the first few). */
@@ -22,88 +24,81 @@
 
   const leg = (asset?: string, amount?: BigNumber) => (asset && amount ? `${amount.toFixed()} ${asset}` : '—');
 
-  const CELL = 'px-2 py-1.5 whitespace-nowrap';
+  type Line = PreviewRow & PreviewLine;
+  const lines = $derived(
+    rows.map((r): Line => ({
+      ...r,
+      tone: r.outcome.status === 'no-rule' || r.outcome.status === 'error' ? 'danger' : r.outcome.status === 'ignored' ? 'muted' : undefined,
+    })),
+  );
+
+  const headline = $derived(
+    hasSample && !ready ? { text: 'Map Date, Asset and Amount to see a preview', tone: 'neutral' as const }
+    : summary?.firstFailureLine !== undefined ? { text: `Import would stop at line ${summary.firstFailureLine}`, tone: 'danger' as const }
+    : summary ? {
+        text: `${plural(summary.transactions, 'transaction')} from ${plural(summary.rows, 'row')}${summary.ignored ? ` · ${summary.ignored} ignored` : ''}`,
+        tone: 'success' as const,
+      }
+    : undefined,
+  );
+
+  const placeholder = $derived(
+    hasSample ? undefined
+    : fresh ? 'Load a sample to see how its first rows will be imported. It isn’t stored, so you can use your real export.'
+    : 'Samples aren’t stored with the importer. Load a recent export to check your changes against real rows.',
+  );
 </script>
 
-<div class="{CARD} overflow-hidden">
-  <div class="flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-1 border-b border-border px-4 py-3">
-    <h3 class={FIELD_TITLE}>Preview</h3>
-    {#if hasSample && !ready}
-      <span class="text-xs text-text">Map Date, Asset and Amount to see a preview</span>
-    {:else if summary?.firstFailureLine !== undefined}
-      <span class="text-xs font-semibold text-danger">Import would stop at line {summary.firstFailureLine}</span>
-    {:else if summary}
-      <span class="text-xs font-semibold text-success">
-        {plural(summary.transactions, 'transaction')} from {plural(summary.rows, 'row')}{summary.ignored ? ` · ${summary.ignored} ignored` : ''}
-      </span>
+<PreviewTable
+  rows={lines}
+  summary={headline}
+  {placeholder}
+  {ready}
+  label="Preview of the first rows"
+  columns={7}
+  tableClass="min-w-md"
+  footer="Showing the first {rows.length} rows. Dates are spelled out, so a mixed-up day and month is easy to spot. “Priced later” values are looked up when you import."
+>
+  {#snippet headers()}
+    <th scope="col" class="{CELL} pl-4 font-semibold">Line</th>
+    <th scope="col" class="{CELL} font-semibold">Date</th>
+    <th scope="col" class="{CELL} font-semibold">Type</th>
+    <th scope="col" class="{CELL} font-semibold">Sent</th>
+    <th scope="col" class="{CELL} font-semibold">Received</th>
+    <th scope="col" class="{CELL} text-right font-semibold">Fee</th>
+    <th scope="col" class="{CELL} pr-4 text-right font-semibold">Value</th>
+  {/snippet}
+  {#snippet cells(row)}
+    {@const o = row.outcome}
+    <td class="{CELL} pl-4 text-text-muted">{row.line}</td>
+    {#if o.status === 'ok'}
+      <td class="{CELL} text-text">{formatUtcDay(o.tx.date)}</td>
+      <td class={CELL}><KindBadge kind={o.kind} /></td>
+      <td class="{CELL} text-text-heading">{leg(o.tx.fromAsset, o.tx.fromAmount)}</td>
+      <td class="{CELL} text-text-heading">{leg(o.tx.toAsset, o.tx.toAmount)}</td>
+      <td class="{CELL} text-right text-text">{leg(o.tx.feeAsset, o.tx.feeAmount)}</td>
+      {#if o.tx.fiatValue && o.tx.fiatCurrency}
+        <td class="{CELL} pr-4 text-right text-text-heading">{o.tx.fiatValue.toFixed()} {o.tx.fiatCurrency}</td>
+      {:else}
+        <td class="{CELL} pr-4 text-right font-sans text-text-muted italic">priced later</td>
+      {/if}
+    {:else}
+      <td class={CELL}></td>
+      <td class={CELL}>
+        {#if o.status === 'no-rule'}<KindBadge kind={undefined} />
+        {:else if o.status === 'ignored'}<KindBadge kind="ignore" />
+        {:else}<Badge variant="outlined" color="danger">Error</Badge>{/if}
+      </td>
+      <td colspan="4" class={CELL}></td>
     {/if}
-  </div>
-
-  {#if !hasSample}
-    <p class="px-4 py-5 {BODY}">
-      {fresh
-        ? 'Load a sample to see how its first rows will be imported. It isn’t stored, so you can use your real export.'
-        : 'Samples aren’t stored with the importer. Load a recent export to check your changes against real rows.'}
-    </p>
-  {:else if ready}
-    <div class="overflow-x-auto">
-      <table class="w-full min-w-md text-left font-mono text-xs" aria-label="Preview of the first rows">
-        <thead class="text-text-muted uppercase">
-          <tr>
-            <th scope="col" class="{CELL} pl-4 font-semibold">Line</th>
-            <th scope="col" class="{CELL} font-semibold">Date</th>
-            <th scope="col" class="{CELL} font-semibold">Type</th>
-            <th scope="col" class="{CELL} font-semibold">Sent</th>
-            <th scope="col" class="{CELL} font-semibold">Received</th>
-            <th scope="col" class="{CELL} text-right font-semibold">Fee</th>
-            <th scope="col" class="{CELL} pr-4 text-right font-semibold">Value</th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each rows as row (row.line)}
-            {@const o = row.outcome}
-            {@const failed = o.status === 'no-rule' || o.status === 'error'}
-            <tr class="border-t border-border-soft {failed ? 'bg-danger-bg' : ''} {o.status === 'ignored' ? 'opacity-60' : ''}">
-              <td class="{CELL} pl-4 text-text-muted">{row.line}</td>
-              {#if o.status === 'ok'}
-                <td class="{CELL} text-text">{o.tx.date.toISOString().slice(0, 10)}</td>
-                <td class={CELL}><KindBadge kind={o.kind} /></td>
-                <td class="{CELL} text-text-heading">{leg(o.tx.fromAsset, o.tx.fromAmount)}</td>
-                <td class="{CELL} text-text-heading">{leg(o.tx.toAsset, o.tx.toAmount)}</td>
-                <td class="{CELL} text-right text-text">{leg(o.tx.feeAsset, o.tx.feeAmount)}</td>
-                {#if o.tx.fiatValue && o.tx.fiatCurrency}
-                  <td class="{CELL} pr-4 text-right text-text-heading">{o.tx.fiatValue.toFixed()} {o.tx.fiatCurrency}</td>
-                {:else}
-                  <td class="{CELL} pr-4 text-right font-sans text-text-muted italic">priced later</td>
-                {/if}
-              {:else}
-                <td class={CELL}></td>
-                <td class={CELL}>
-                  {#if o.status === 'no-rule'}<KindBadge kind={undefined} />
-                  {:else if o.status === 'ignored'}<KindBadge kind="ignore" />
-                  {:else}<Badge variant="outlined" color="danger">Error</Badge>{/if}
-                </td>
-                <td colspan="4" class={CELL}></td>
-              {/if}
-            </tr>
-            {#if failed}
-              <tr class="bg-danger-bg">
-                <td colspan="7" class="px-4 pb-2 font-sans text-xs leading-relaxed text-danger">
-                  {#if o.status === 'no-rule'}
-                    No rule matches the type “{o.value}”, so the import would stop here.
-                    <a href="#{SECTION_IDS.type}" class="font-semibold text-danger">Add a rule</a>
-                  {:else if o.status === 'error'}
-                    {o.message}. The import would stop here.
-                  {/if}
-                </td>
-              </tr>
-            {/if}
-          {/each}
-        </tbody>
-      </table>
-    </div>
-    <p class="border-t border-border-soft px-4 py-2.5 text-xs text-text">
-      Showing the first {rows.length} rows. “Priced later” values are looked up when you import.
-    </p>
-  {/if}
-</div>
+  {/snippet}
+  {#snippet note(row)}
+    {@const o = row.outcome}
+    {#if o.status === 'no-rule'}
+      No rule matches the type “{o.value}”, so the import would stop here.
+      <a href="#{SECTION_IDS.type}" class="font-semibold text-danger">Add a rule</a>
+    {:else if o.status === 'error'}
+      {o.message}. The import would stop here.
+    {/if}
+  {/snippet}
+</PreviewTable>

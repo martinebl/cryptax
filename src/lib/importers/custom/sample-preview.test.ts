@@ -166,3 +166,29 @@ describe('sampleWarnings', () => {
     );
   });
 });
+
+describe('sampleWarnings: shared checks', () => {
+  const base = (over: Partial<CustomImporterConfig> = {}): CustomImporterConfig => ({
+    ...emptyConfig('w'),
+    columns: { date: 'When', asset: 'Coin', amount: 'Qty' },
+    requiredColumns: ['When', 'Coin', 'Qty'],
+    dateFormats: ['DD/MM/YYYY HH:mm'],
+    type: { mode: 'fixed', kind: 'buy' },
+    ...over,
+  });
+  const sample = (...rows: string[]) => ['When;Coin;Qty', ...rows].join('\n');
+
+  it('warns when numbers use the other decimal separator, with a fix', () => {
+    const c = base({ delimiter: ';' });
+    const issues = sampleWarnings(c, analyzeSample(c, sample('19/11/2024 10:00;BTC;0,0412')));
+    const issue = issues.find((i) => i.message.startsWith('Values like 0,0412 use a decimal comma'));
+    expect(issue?.fix?.label).toBe('Use decimal comma');
+    expect(issue?.fix?.apply(c).decimalSeparator).toBe(',');
+  });
+
+  it('warns when DD/MM and MM/DD both read every date', () => {
+    const c = base({ delimiter: ';' });
+    const issues = sampleWarnings(c, analyzeSample(c, sample('03/02/2024 10:00;BTC;1', '04/02/2024 11:00;BTC;2')));
+    expect(issues.some((i) => i.message.includes('DD/MM and MM/DD both fit'))).toBe(true);
+  });
+});

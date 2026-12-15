@@ -5,7 +5,7 @@
   import type { EditorMode } from '$lib/importers/custom';
   import { duplicateConfig, emptyConfig } from '$lib/importers/custom';
   import ImporterEditor from '$lib/components/importers/ImporterEditor.svelte';
-  import Modal from '$lib/components/common/Modal.svelte';
+  import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
   import Badge from '$lib/components/common/Badge.svelte';
   import { BODY, DANGER_BUTTON, FIELD_TITLE, PRIMARY_BUTTON, SECONDARY_BUTTON, SECTION } from '$lib/components/common/styles';
   import { plural } from '$lib/text';
@@ -136,14 +136,14 @@
   {/if}
 </section>
 
-<Modal open={pendingDelete !== null} title="Delete importer?" onClose={() => { pendingDelete = null; }}>
-  <p class="text-sm text-text">
-    Delete <span class="font-semibold text-text-heading">{pendingDelete?.name}</span>? Files in this format won't be recognised any
-    more. Transactions you already imported with it are kept.
-  </p>
-  {#if deleteError}<p class="mt-2 text-sm text-danger">{deleteError}</p>{/if}
-  <div class="mt-5 flex justify-end gap-3">
-    <button type="button" class={SECONDARY_BUTTON} onclick={() => { pendingDelete = null; }}>Cancel</button>
-    <button type="button" class={DANGER_BUTTON} onclick={confirmDelete}>Delete</button>
-  </div>
-</Modal>
+<ConfirmDialog
+  open={pendingDelete !== null}
+  title="Delete importer?"
+  confirmLabel="Delete"
+  error={deleteError}
+  onConfirm={confirmDelete}
+  onCancel={() => { pendingDelete = null; }}
+>
+  Delete <span class="font-semibold text-text-heading">{pendingDelete?.name}</span>? Files in this format won't be recognised any
+  more. Transactions you already imported with it are kept.
+</ConfirmDialog>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { emptyConfig, duplicateConfig, guessDelimiter } from '$lib/importers/custom/editor-helpers';
+import { emptyConfig, duplicateConfig } from '$lib/importers/custom/editor-helpers';
 import type { CustomImporterConfig } from '$lib/types';
 
 describe('emptyConfig', () => {
@@ -24,17 +24,5 @@ describe('duplicateConfig', () => {
     const copy = duplicateConfig(source, 'new-id', ['Ledger', 'Ledger (copy)']);
     expect(copy).toMatchObject({ id: 'new-id', name: 'Ledger (copy 2)', columns: { date: 'D', asset: 'A', amount: 'Q' } });
     expect(copy.columns).not.toBe(source.columns);
-  });
-});
-
-describe('guessDelimiter', () => {
-  it('picks the delimiter that splits lines into the most fields', () => {
-    expect(guessDelimiter('Statement\nDate;Kind;Coin;Qty\n01.02.2022;Buy;BTC;1,5')).toBe(';');
-    expect(guessDelimiter('a,b,c\n1,2,3')).toBe(',');
-    expect(guessDelimiter('a\tb\tc\n1\t2,5\t3')).toBe('\t');
-  });
-
-  it('defaults to comma for single-column input', () => {
-    expect(guessDelimiter('justone')).toBe(',');
   });
 });

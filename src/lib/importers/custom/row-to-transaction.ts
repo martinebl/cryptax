@@ -1,9 +1,10 @@
 import BigNumber from 'bignumber.js';
 import type { CustomImporterConfig, RowKind, Transaction, TransactionType } from '$lib/types';
 import { isIsoFiat } from '$lib/converters/fiat-currencies';
-import { parseDateWithFormats } from '$lib/importers/custom/parse-date';
-import { parseDecimal, parseMoneyCell } from '$lib/importers/custom/parse-number';
+import { parseDateWithFormats } from '$lib/csv/dates';
+import { parseDecimal, parseMoneyCell } from '$lib/csv/numbers';
 import { firstMatchingRule } from '$lib/importers/custom/type-rules';
+import { resolveSource } from '$lib/csv-editor/value-source';
 
 type Row = Record<string, string>;
 
@@ -41,16 +42,9 @@ const readValue = (config: CustomImporterConfig, row: Row, amount: BigNumber) =>
   return { amount: price.amount && !amount.isZero() ? price.amount.times(amount) : undefined, currency: price.currency };
 };
 
-const resolveQuote = (config: CustomImporterConfig, row: Row, embedded: string | undefined): string | undefined => {
-  const source = config.quoteCurrency;
-  const quote =
-    source?.mode === 'fixed' ? source.value
-    : source?.mode === 'column' ? cell(row, source.column)
-    : source?.mode === 'embedded' ? embedded
-    : undefined;
-  // Kept as written: the legs are part of the dedup content key.
-  return quote?.trim() || undefined;
-};
+// Kept as written: the legs are part of the dedup content key.
+const resolveQuote = (config: CustomImporterConfig, row: Row, embedded: string | undefined): string | undefined =>
+  resolveSource(config.quoteCurrency, { row, embedded });
 
 const resolveFeeCurrency = (
   config: CustomImporterConfig,
@@ -58,12 +52,10 @@ const resolveFeeCurrency = (
   context: { asset: string; quote: string | undefined; embedded: string | undefined },
 ): string | undefined => {
   const source = config.feeCurrency ?? { mode: 'quote' };
-  const currency =
-    source.mode === 'fixed' ? source.value
-    : source.mode === 'column' ? cell(row, source.column)
-    : source.mode === 'embedded' ? context.embedded
-    : source.mode === 'asset' ? context.asset
-    : context.quote ?? (config.feeCurrency ? undefined : context.asset);
+  if (source.mode === 'fixed' || source.mode === 'column' || source.mode === 'embedded') {
+    return resolveSource(source, { row, embedded: context.embedded });
+  }
+  const currency = source.mode === 'asset' ? context.asset : context.quote ?? (config.feeCurrency ? undefined : context.asset);
   return currency?.trim() || undefined;
 };
 

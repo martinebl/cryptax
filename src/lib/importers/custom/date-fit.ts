@@ -1,44 +1,35 @@
-import type { CustomImporterConfig, DateFormatId } from '$lib/types';
-import { DATE_FORMAT_IDS } from '$lib/types';
-import type { Table } from '$lib/importers/custom/csv-table';
-import { columnValues } from '$lib/importers/custom/csv-table';
-import { parseDateWithFormats, readsDate } from '$lib/importers/custom/parse-date';
+import type { CustomImporterConfig } from '$lib/types';
+import type { Table } from '$lib/csv/table';
+import { columnValues } from '$lib/csv/table';
+import type { DateFit } from '$lib/csv/dates';
+import { IMPORTER_DATE_FORMATS, fitDateFormat, readsDate } from '$lib/csv/dates';
 
-/** The sample's date cells that some format can read; a stray "n/a" shouldn't rule every format out. */
-const readableDates = (config: CustomImporterConfig, table: Table): string[] => {
-  const column = config.columns.date;
-  if (!column) return [];
-  return columnValues(table, column).filter((v) => v !== '' && DATE_FORMAT_IDS.some((f) => readsDate(v, f, config.timezone)));
-};
+const dateValues = (config: CustomImporterConfig, table: Table): string[] =>
+  config.columns.date ? columnValues(table, config.columns.date) : [];
 
-const fitting = (config: CustomImporterConfig, dates: readonly string[]): DateFormatId[] =>
-  dates.length === 0 ? [] : DATE_FORMAT_IDS.filter((f) => dates.every((d) => readsDate(d, f, config.timezone)));
+/** How the formats the importer offers fit the sample's dates: the editor marks fitting ones with ✓. */
+export const sampleDateFit = (config: CustomImporterConfig, table: Table): DateFit =>
+  fitDateFormat(dateValues(config, table), IMPORTER_DATE_FORMATS, config.timezone, 'ordered');
 
-/** Formats that read every readable date in the sample: the editor marks them with ✓. */
-export const fittingDateFormats = (config: CustomImporterConfig, table: Table): DateFormatId[] =>
-  fitting(config, readableDates(config, table));
-
-/** Whether every format reads every date to the same instant; 07/03 is March or July depending on the format. */
-const agree = (config: CustomImporterConfig, formats: readonly DateFormatId[], dates: readonly string[]): boolean =>
-  dates.every((d) => new Set(formats.map((f) => parseDateWithFormats(d, [f], config.timezone).getTime())).size === 1);
+/** Formats that read every readable date in the sample. */
+export const fittingDateFormats = (config: CustomImporterConfig, table: Table) => sampleDateFit(config, table).fitting;
 
 const readByOneOf = (config: CustomImporterConfig, d: string): boolean =>
   config.dateFormats.some((f) => readsDate(d, f, config.timezone));
 
+const isReadable = (config: CustomImporterConfig, d: string): boolean =>
+  d !== '' && IMPORTER_DATE_FORMATS.some((f) => readsDate(d, f, config.timezone));
+
 /** The first readable date in the sample that none of the selected formats reads. */
 export const unreadDate = (config: CustomImporterConfig, table: Table): string | undefined =>
-  readableDates(config, table).find((d) => !readByOneOf(config, d));
+  dateValues(config, table).find((d) => isReadable(config, d) && !readByOneOf(config, d));
 
 /**
- * Puts a format that reads the sample's dates first when the selected ones can't read them all.
- * Only when the choice is safe: if the fitting formats disagree on a date (day or month
- * first), the user picks. Formats already selected stay. Returns the same config when nothing changes.
+ * Puts a format that reads the sample's dates first when the selected ones can't read them all,
+ * if the detection picked one. Formats already selected stay. Returns the same config when nothing changes.
  */
 export const fitDateFormats = (config: CustomImporterConfig, table: Table): CustomImporterConfig => {
-  const dates = readableDates(config, table);
-  if (dates.every((d) => readByOneOf(config, d))) return config;
-  const candidates = fitting(config, dates);
-  return candidates.length > 0 && agree(config, candidates, dates)
-    ? { ...config, dateFormats: [candidates[0], ...config.dateFormats] }
-    : config;
+  if (unreadDate(config, table) === undefined) return config;
+  const { picked } = sampleDateFit(config, table);
+  return picked ? { ...config, dateFormats: [picked, ...config.dateFormats] } : config;
 };

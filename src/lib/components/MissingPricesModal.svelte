@@ -2,31 +2,26 @@
   import type { MissingPrice } from '$lib/engine/enrich-fiat-values';
   import { groupMissingPrices } from '$lib/engine/missing-prices';
   import Badge from '$lib/components/common/Badge.svelte';
+  import { missingListCsv } from '$lib/prices';
+  import { downloadText } from '$lib/download';
 
   interface Props {
     missingPrices: MissingPrice[];
     currency: string;
     onClose: () => void;
-    onGoToUploader: () => void;
+    onGoToPrices: () => void;
   }
 
-  const { missingPrices, currency, onClose, onGoToUploader }: Props = $props();
+  const { missingPrices, currency, onClose, onGoToPrices }: Props = $props();
 
   const groups = $derived(groupMissingPrices(missingPrices));
 
-  const downloadCSV = () => {
-    const rows = groups.flatMap((g) => g.dates.map((d) => `${g.asset},${d},${currency}`));
-    const csv = ['ticker,date,currency', ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'kryptally-missing-prices.csv';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
+  /** One row per asset and day, with an empty price column; it reads back on the Prices page with no setup. */
+  const downloadCSV = () =>
+    downloadText(
+      'kryptally-missing-prices.csv',
+      missingListCsv(groups.flatMap((g) => g.dates.map((day) => ({ asset: g.asset, day, transactions: 1 }))), currency),
+    );
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -48,7 +43,7 @@
         <h2 class="text-lg font-bold text-text-heading">{missingPrices.length} price{missingPrices.length === 1 ? '' : 's'} still needed</h2>
         <p class="mt-1.5 max-w-sm text-sm leading-relaxed text-text">
           CoinGecko's free tier didn't cover these dates. Download the list, fetch the prices anywhere
-          — Yahoo Finance, your exchange — and upload the filled CSV back.
+          — Yahoo Finance, your exchange — and add the filled-in file on the Prices page.
         </p>
       </div>
       <button
@@ -83,9 +78,9 @@
       </button>
       <button
         class="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-accent/90"
-        onclick={onGoToUploader}
+        onclick={onGoToPrices}
       >
-        Go to uploader →
+        Manage price data →
       </button>
     </div>
   </div>

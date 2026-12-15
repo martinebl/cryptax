@@ -1,8 +1,9 @@
 <script lang="ts">
   import type { CustomImporterConfig } from '$lib/types';
   import type { ConfigIssue, SectionState } from '$lib/importers/custom';
-  import EditorSection from '$lib/components/importers/editor/EditorSection.svelte';
-  import Segmented from '$lib/components/importers/editor/Segmented.svelte';
+  import { SECTION_IDS } from '$lib/components/importers/labels';
+  import EditorSection from '$lib/components/csv-editor/EditorSection.svelte';
+  import Segmented from '$lib/components/common/Segmented.svelte';
   import { HINT, INPUT, INPUT_ERROR, LABEL, MONO_INPUT } from '$lib/components/common/styles';
 
   interface Props {
@@ -17,7 +18,7 @@
   let { draft = $bindable(), badge, issues, nameError, hasSample }: Props = $props();
 </script>
 
-<EditorSection section="format" number={1} title="Name & file format" badge={badge} {issues}>
+<EditorSection id={SECTION_IDS.format} number={1} title="Name & file format" badge={badge} {issues} onfix={(fix) => { draft = fix.apply(draft); }}>
   <div class="mb-5">
     <label for="importer-name" class={LABEL}>Name</label>
     <input

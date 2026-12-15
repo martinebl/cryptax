@@ -72,7 +72,7 @@ test('creates a custom importer and imports a file with it', async ({ page }) =>
   await expect(page.getByText('3 transactions from 3 rows')).toBeVisible();
   // Line | Date | Type | Sent | Received | Fee | Value
   await expect(preview.getByRole('row').nth(1).getByRole('cell')).toHaveText([
-    '2', '2021-03-09', 'Buy', '7315.8 DKK', '0.0412 BTC', '—', '7315.8 DKK',
+    '2', '9 Mar 2021', 'Buy', '7315.8 DKK', '0.0412 BTC', '—', '7315.8 DKK',
   ]);
   await expect(page.getByText(`Your sample would be recognised as ${IMPORTER_NAME}`)).toBeVisible();
 
@@ -158,6 +158,6 @@ test('picks the date format that reads the sample once the date column is known'
   await page.getByRole('radiogroup', { name: 'Where the transaction type comes from' }).getByRole('radio', { name: 'Same for every row' }).click();
   const preview = page.getByRole('table', { name: 'Preview of the first rows' });
   await expect(preview.getByRole('row').nth(1).getByRole('cell')).toHaveText([
-    '2', '2022-08-17', 'Buy', '612.4 EUR', '0.031 BTC', '—', '612.4 EUR',
+    '2', '17 Aug 2022', 'Buy', '612.4 EUR', '0.031 BTC', '—', '612.4 EUR',
   ]);
 });

@@ -1,7 +1,7 @@
 import type { CustomImporterConfig, IExchangeImporter, IImportPreprocessor, Transaction } from '$lib/types';
 import { PREPROCESSORS } from '$lib/preprocessors';
 import { missingColumns } from '$lib/importers/csv-util';
-import { readHeaders, readTable } from '$lib/importers/custom/csv-table';
+import { readHeaders, readTable } from '$lib/csv/table';
 import { rowToTransaction } from '$lib/importers/custom/row-to-transaction';
 
 /** Builds a working importer from a declarative config. */

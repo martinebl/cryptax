@@ -2,11 +2,13 @@
   import type { CustomImporterConfig, FeeCurrencySource, QuoteCurrencySource } from '$lib/types';
   import type { ConfigIssue, SectionState, WorkedExample } from '$lib/importers/custom';
   import { PREPROCESSORS } from '$lib/preprocessors';
-  import EditorSection from '$lib/components/importers/editor/EditorSection.svelte';
-  import Segmented from '$lib/components/importers/editor/Segmented.svelte';
+  import { sourceForMode } from '$lib/csv-editor';
+  import { SECTION_IDS } from '$lib/components/importers/labels';
+  import EditorSection from '$lib/components/csv-editor/EditorSection.svelte';
+  import Segmented from '$lib/components/common/Segmented.svelte';
   import CurrencyExamples from '$lib/components/importers/editor/CurrencyExamples.svelte';
   import QuoteCurrencyHelp from '$lib/components/importers/editor/QuoteCurrencyHelp.svelte';
-  import ColumnRef from '$lib/components/importers/editor/ColumnRef.svelte';
+  import ColumnRef from '$lib/components/csv-editor/ColumnRef.svelte';
   import { FIELD_DESC, FIELD_TITLE, HINT, INPUT, LABEL, MONO_INPUT, SELECT } from '$lib/components/common/styles';
 
   interface Props {
@@ -42,10 +44,10 @@
 
   /** A fresh source for a mode, keeping a code or column the user already entered. */
   const sourceFor = (mode: FeeMode | QuoteMode, current: FeeCurrencySource | undefined): FeeCurrencySource | undefined => {
-    if (mode === 'fixed') return { mode, value: current?.mode === 'fixed' ? current.value : '' };
-    if (mode === 'column') return { mode, column: current?.mode === 'column' ? current.column : '' };
-    if (mode === 'embedded' || mode === 'quote' || mode === 'asset') return { mode };
-    return undefined;
+    if (mode === 'none' || mode === 'auto') return undefined;
+    if (mode === 'quote' || mode === 'asset') return { mode };
+    const kept = current?.mode === 'quote' || current?.mode === 'asset' ? undefined : current;
+    return sourceForMode(mode, kept) as QuoteCurrencySource;
   };
 
   const togglePreprocessor = (id: string) => {
@@ -62,7 +64,7 @@
   </label>
 {/snippet}
 
-<EditorSection section="currencies" number={5} title="Currencies & options" badge={badge} {issues}>
+<EditorSection id={SECTION_IDS.currencies} number={5} title="Currencies & options" badge={badge} {issues}>
   <div class="mb-5">
     <span class={FIELD_TITLE}>Quote currency</span>
     <p class="mb-2 {FIELD_DESC}">
@@ -79,7 +81,7 @@
     {#if draft.quoteCurrency?.mode === 'fixed'}
       {@render codeInput(draft.quoteCurrency, 'quote-value')}
     {:else if draft.quoteCurrency?.mode === 'column'}
-      <p class="mt-2"><ColumnRef column={draft.quoteCurrency.column} /></p>
+      <p class="mt-2"><ColumnRef column={draft.quoteCurrency.column} href="#{SECTION_IDS.columns}" /></p>
     {/if}
   </div>
 
@@ -98,7 +100,7 @@
     {#if draft.feeCurrency?.mode === 'fixed'}
       {@render codeInput(draft.feeCurrency, 'fee-value')}
     {:else if draft.feeCurrency?.mode === 'column'}
-      <p class="mt-2"><ColumnRef column={draft.feeCurrency.column} /></p>
+      <p class="mt-2"><ColumnRef column={draft.feeCurrency.column} href="#{SECTION_IDS.columns}" /></p>
     {/if}
   </div>
 

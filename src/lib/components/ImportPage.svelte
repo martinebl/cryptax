@@ -5,21 +5,22 @@
   import { BinanceLiveSource, RevolutXLiveSource, CoinbaseLiveSource } from '$lib/sources';
   import CsvImporter from '$lib/components/CsvImporter.svelte';
   import LiveImporter from '$lib/components/LiveImporter.svelte';
-  import CsvPriceUploader from '$lib/components/CsvPriceUploader.svelte';
   import ImportStatus from '$lib/components/ImportStatus.svelte';
   import MissingPricesModal from '$lib/components/MissingPricesModal.svelte';
   import Badge from '$lib/components/common/Badge.svelte';
   import { getCryptoConverter } from '$lib/context';
   import { enrichFiatValues, type MissingPrice } from '$lib/engine/enrich-fiat-values';
-  import type { PricesByAsset } from '$lib/converters/csv-prices';
   import type { IStorage } from '$lib/storage';
   import { isTauri } from '$lib/runtime';
-  import { INLINE_LINK } from '$lib/components/common/styles';
+  import { INLINE_LINK, SECONDARY_BUTTON, TONE_TEXT } from '$lib/components/common/styles';
 
   interface Props {
     onImport: (transactions: Transaction[]) => Promise<{ newCount: number; dupCount: number }>;
     onNavigate: (page: string) => void;
-    pricesByAsset: PricesByAsset;
+    /** Assets the user has price data for. */
+    priceAssetCount: number;
+    /** Asset days imported transactions still need a price for. */
+    neededCount: number;
     countryConfig: CountryConfig;
     storedTransactionCount: number;
     onClearHistory: () => void;
@@ -28,7 +29,7 @@
     customImporters: CustomImporterConfig[];
   }
 
-  const { onImport, onNavigate, pricesByAsset, countryConfig, storedTransactionCount, onClearHistory, storage, customImporters }: Props = $props();
+  const { onImport, onNavigate, priceAssetCount, neededCount, countryConfig, storedTransactionCount, onClearHistory, storage, customImporters }: Props = $props();
 
   const builtinImporters = createBuiltinImporters();
   const importers = $derived([...builtinImporters, ...customImporters.map((c) => createCustomImporter(c))]);
@@ -46,9 +47,6 @@
   let enrichFailed = $state(0);
   let missingPrices = $state<MissingPrice[]>([]);
   let showMissingModal = $state(false);
-  let highlightPricePanel = $state(false);
-  let pricePanel: HTMLElement | null = null;
-  let highlightTimeout: ReturnType<typeof setTimeout> | null = null;
 
   const converter = getCryptoConverter();
 
@@ -87,16 +85,6 @@
     enrichTotal = 0;
     enrichFailed = 0;
     missingPrices = [];
-  };
-
-  const scrollToPricePanel = () => {
-    if (pricePanel) {
-      const y = pricePanel.getBoundingClientRect().top + window.scrollY - 28;
-      window.scrollTo({ top: y, behavior: 'smooth' });
-    }
-    if (highlightTimeout) clearTimeout(highlightTimeout);
-    highlightPricePanel = true;
-    highlightTimeout = setTimeout(() => { highlightPricePanel = false; }, 2800);
   };
 </script>
 
@@ -204,16 +192,22 @@
     </div>
 
     <!-- ===== RIGHT: PRICE DATA ===== -->
-    <div
-      bind:this={pricePanel}
-      class="rounded-2xl border bg-surface p-6 transition-all duration-300 lg:sticky lg:top-8
-        {highlightPricePanel ? 'border-accent ring-4 ring-accent/20' : 'border-border'}"
-    >
+    <div class="rounded-2xl border border-border bg-surface p-6 lg:sticky lg:top-8">
       <h2 class="mb-2 font-heading text-xl font-semibold text-text-heading">Price data</h2>
       <p class="mb-4 text-sm leading-relaxed text-text">
-        Upload a CSV with historical prices for assets or periods not covered by CoinGecko's free API.
+        Your own daily prices are used before CoinGecko. Useful for older dates and small tokens.
       </p>
-      <CsvPriceUploader {pricesByAsset} />
+      <dl class="mb-5 flex flex-col gap-2 text-sm">
+        <div class="flex items-baseline justify-between gap-3">
+          <dt class="text-text">Assets with price data</dt>
+          <dd class="font-mono font-semibold text-text-heading">{priceAssetCount}</dd>
+        </div>
+        <div class="flex items-baseline justify-between gap-3">
+          <dt class="text-text">Prices still needed</dt>
+          <dd class="font-mono font-semibold {neededCount > 0 ? TONE_TEXT.warning : 'text-text-heading'}">{neededCount}</dd>
+        </div>
+      </dl>
+      <button type="button" class={SECONDARY_BUTTON} onclick={() => onNavigate('prices')}>Manage price data →</button>
     </div>
 
   </div>
@@ -225,6 +219,6 @@
     {missingPrices}
     currency={countryConfig.currency}
     onClose={() => { showMissingModal = false; }}
-    onGoToUploader={() => { showMissingModal = false; scrollToPricePanel(); }}
+    onGoToPrices={() => { showMissingModal = false; onNavigate('prices'); }}
   />
 {/if}

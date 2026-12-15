@@ -1,5 +1,7 @@
 import type { ColumnMapping, CustomImporterConfig, RowTypeConfig } from '$lib/types';
 import { isBlank } from '$lib/text';
+import type { RoleAccess } from '$lib/csv-editor/roles';
+import { setColumnRole } from '$lib/csv-editor/roles';
 
 /**
  * The editor's view of a config: each column in the file has roles, and
@@ -81,22 +83,25 @@ const assign = (c: CustomImporterConfig, role: ColumnRole, column: string | unde
   return { ...c, columns: { ...c.columns, [role]: column ?? '' } };
 };
 
-const unassignFrom = (c: CustomImporterConfig, role: ColumnRole, column: string): CustomImporterConfig =>
-  columnForRole(c, role) === column ? assign(c, role, undefined) : c;
+/** The importer's roles as the shared role assignment sees them; writing keeps `requiredColumns` in step. */
+const roleAccess = (after?: RoleAccess<CustomImporterConfig, ColumnRole>['after']): RoleAccess<CustomImporterConfig, ColumnRole> => ({
+  read: (c) => Object.fromEntries(COLUMN_ROLES.map((role) => [role, columnForRole(c, role)])),
+  write: (c, map) =>
+    afterEdit(c, COLUMN_ROLES.reduce((acc, role) => (map[role] === columnForRole(acc, role) ? acc : assign(acc, role, map[role])), c)),
+  after,
+});
 
 /**
  * Gives `column` the role `role` (taking it from whichever column had it),
- * after removing `replacing` from it. `role: null` only removes.
+ * after removing `replacing` from it. `role: null` only removes. `after` runs once a role is given.
  */
 export const setRole = (
   c: CustomImporterConfig,
   column: string,
   role: ColumnRole | null,
   replacing?: ColumnRole,
-): CustomImporterConfig => {
-  const cleared = replacing ? unassignFrom(c, replacing, column) : c;
-  return afterEdit(c, role ? assign(cleared, role, column) : cleared);
-};
+  after?: (c: CustomImporterConfig, role: ColumnRole) => CustomImporterConfig,
+): CustomImporterConfig => setColumnRole(c, column, role, replacing, roleAccess(after));
 
 /** Replaces the type source; the type column is locked only while the type comes from it. */
 export const setTypeConfig = (c: CustomImporterConfig, type: RowTypeConfig): CustomImporterConfig => afterEdit(c, { ...c, type });

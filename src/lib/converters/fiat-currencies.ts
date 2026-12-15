@@ -10,19 +10,23 @@ export const FIAT_CURRENCIES = new Set([
 ]);
 
 /**
- * USD-pegged stablecoins. Treat as exactly 1 USD for fiat value purposes,
- * rather than trying to look them up as volatile crypto.
+ * Stablecoins and the fiat currency each tracks. A stablecoin counts as exactly 1 of
+ * that currency (USDT = 1 USD, EURC = 1 EUR), rather than being looked up as volatile crypto.
  */
-export const STABLECOINS = new Set([
-  'USDT', 'USDC', 'BUSD', 'DAI', 'TUSD', 'GUSD', 'USDP', 'FRAX',
-  'LUSD', 'FDUSD', 'PYUSD', 'USDD',
-]);
+export const STABLECOIN_PEGS: Readonly<Record<string, string>> = {
+  USDT: 'USD', USDC: 'USD', BUSD: 'USD', DAI: 'USD', TUSD: 'USD', GUSD: 'USD', USDP: 'USD', FRAX: 'USD',
+  LUSD: 'USD', FDUSD: 'USD', PYUSD: 'USD', USDD: 'USD',
+  EURC: 'EUR', EURT: 'EUR', EURI: 'EUR',
+};
+
+/** The fiat currency a stablecoin tracks, or undefined for anything else. */
+export const stablecoinPeg = (code: string): string | undefined => STABLECOIN_PEGS[code.toUpperCase()];
 
 /** True when `code` is a fiat currency Frankfurter can convert. */
 export const isFiat = (code: string): boolean => FIAT_CURRENCIES.has(code.toUpperCase());
 
-/** True when `code` is a USD-pegged stablecoin. */
-export const isStablecoin = (code: string): boolean => STABLECOINS.has(code.toUpperCase());
+/** True when `code` is a stablecoin. */
+export const isStablecoin = (code: string): boolean => stablecoinPeg(code) !== undefined;
 
 /**
  * Active ISO 4217 currency codes. Broader than FIAT_CURRENCIES (which is

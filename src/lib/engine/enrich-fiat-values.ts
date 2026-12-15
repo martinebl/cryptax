@@ -3,7 +3,8 @@ import type { ICryptoToFiatConverter } from '$lib/types/converters';
 import type BigNumber from 'bignumber.js';
 import { resolvePriorityAsset } from '$lib/engine/asset-priority';
 
-const resolveAssetAndAmount = (tx: Transaction): { asset: string; amount: BigNumber } | undefined => {
+/** The asset whose price values the transaction, and how much of it. Undefined when there is nothing to price. */
+export const pricingLeg = (tx: Transaction): { asset: string; amount: BigNumber } | undefined => {
   // For trades with both sides, use priority list to determine which asset's rate to look up
   if (tx.fromAsset && tx.fromAmount && tx.toAsset && tx.toAmount) {
     const priority = resolvePriorityAsset(tx.fromAsset, tx.toAsset);
@@ -87,7 +88,7 @@ export const enrichFiatValues = async (
       continue;
     }
 
-    const resolved = resolveAssetAndAmount(tx);
+    const resolved = pricingLeg(tx);
     if (!resolved) {
       results.push(tx);
       onProgress?.({ completed: i + 1, total, failed });

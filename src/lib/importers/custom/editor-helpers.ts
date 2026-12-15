@@ -19,17 +19,6 @@ export const emptyConfig = (id: string): CustomImporterConfig => ({
   preprocessors: [],
 });
 
-const DELIMITER_CANDIDATES: readonly CustomImporterConfig['delimiter'][] = [',', ';', '\t'];
-
-const SNIFF_LINES = 25;
-
-/** Picks the delimiter that yields the widest line among the first few (header rows are wide, preambles narrow). */
-export const guessDelimiter = (csv: string): CustomImporterConfig['delimiter'] => {
-  const lines = csv.split(/\r?\n/).slice(0, SNIFF_LINES);
-  const widest = (d: string) => Math.max(0, ...lines.map((l) => l.split(d).length));
-  return DELIMITER_CANDIDATES.reduce((best, d) => (widest(d) > widest(best) ? d : best));
-};
-
 const freeName = (base: string, takenNames: readonly string[]): string => {
   const taken = new Set(takenNames.map((n) => n.toLowerCase()));
   const candidates = [`${base} (copy)`, ...Array.from({ length: 98 }, (_, i) => `${base} (copy ${i + 2})`)];
