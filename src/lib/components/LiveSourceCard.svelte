@@ -45,9 +45,9 @@
 </script>
 
 <div class="overflow-hidden rounded-xl border bg-surface transition-colors border-border">
-  <div class="flex items-center justify-between gap-4 px-5 py-4">
+  <div class="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
     <div>
-      <div class="flex items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-2.5">
         <span class="text-base font-bold text-text-heading">{source.exchangeName}</span>
         {#if connected}
           <Badge variant="outlined" color="success" dot>Connected</Badge>
@@ -221,7 +221,7 @@
           {#if st.phase === 'idle'}
             {@const datesOk = !source.requiresDateRange || (!!st.fromDate && !!st.toDate)}
             {@const symbolsOk = !(source.requiresSymbols ?? true) || st.symbols.length > 0}
-            <div class="flex items-center gap-3.5">
+            <div class="flex flex-wrap items-center gap-3.5">
               <button
                 class="shrink-0 rounded-lg px-5 py-2.5 text-sm font-semibold text-on-accent transition-colors
                   {datesOk && symbolsOk ? 'bg-accent hover:bg-accent/90 cursor-pointer' : 'bg-border cursor-not-allowed'}"
@@ -255,7 +255,7 @@
             {/if}
 
           {:else}
-            <div class="flex items-start justify-between gap-4 rounded-xl border border-success-border bg-success-bg px-4 py-3.5">
+            <div class="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-success-border bg-success-bg px-4 py-3.5">
               <div class="flex gap-2.5">
                 <span class="mt-px text-success">✓</span>
                 <div>

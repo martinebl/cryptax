@@ -59,18 +59,18 @@
 </script>
 
 {#snippet importerRow(config: CustomImporterConfig, builtin: boolean)}
-  <li class="flex flex-wrap items-center justify-between gap-3 border-t border-border-soft py-3 first:border-t-0">
-    <div>
-      <p class={FIELD_TITLE}>{config.name}</p>
+  <li class="flex flex-col items-start gap-3 border-t sm:flex-row sm:flex-wrap sm:items-center sm:justify-between border-border-soft py-3 first:border-t-0">
+    <div class="min-w-0">
+      <p class="{FIELD_TITLE} wrap-anywhere">{config.name}</p>
       <p class="text-xs text-text">
         {#if builtin}
           Recognised by {plural(config.requiredColumns.length, 'column')}
         {:else}
-          Recognised by <span class="font-mono text-text-heading">{config.requiredColumns.join(', ')}</span>
+          Recognised by <span class="font-mono wrap-anywhere text-text-heading">{config.requiredColumns.join(', ')}</span>
         {/if}
       </p>
     </div>
-    <div class="flex gap-2">
+    <div class="flex flex-wrap gap-2">
       <button type="button" class={SECONDARY_BUTTON} onclick={() => startDuplicate(config, builtin)}>
         {builtin ? 'Duplicate to edit' : 'Duplicate'}
       </button>

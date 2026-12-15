@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from '$lib/components/common/styles';
+  import { BODY, PAGE_BLEED, PAGE_GUTTER, PRIMARY_BUTTON, SECONDARY_BUTTON } from '$lib/components/common/styles';
 
   interface Props {
     /** The back link's text ("← All importers"). */
@@ -44,19 +44,19 @@
 
   {@render top()}
 
-  <div class="flex flex-col gap-5 editor:flex-row editor:items-start">
+  <div class="flex flex-col gap-5 lg:flex-row lg:items-start">
     <div class="flex min-w-0 flex-1 flex-col gap-4">
       {@render children()}
     </div>
     <aside
       aria-label="Check and preview"
-      class="flex min-w-0 flex-col gap-3 editor:sticky editor:top-4 editor:max-h-editor-aside-max editor:w-editor-aside editor:shrink-0 editor:overflow-y-auto"
+      class="flex min-w-0 flex-col gap-3 lg:sticky lg:top-4 lg:max-h-editor-aside-max lg:w-editor-aside lg:shrink-0 lg:overflow-y-auto"
     >
       {@render aside()}
     </aside>
   </div>
 
-  <div class="full-bleed-bar sticky bottom-0 z-10 -mx-6 mt-6 flex flex-wrap items-center justify-end gap-x-4 gap-y-2.5 px-6 py-3">
+  <div class="full-bleed-bar sticky bottom-0 z-10 mt-6 flex flex-wrap items-center justify-end gap-x-4 gap-y-2.5 py-3 {PAGE_BLEED} {PAGE_GUTTER}">
     <span class="mr-auto text-sm {noteDanger ? 'text-danger' : 'text-text'}">{note}</span>
     <button type="button" class={SECONDARY_BUTTON} onclick={onCancel}>Cancel</button>
     <button type="button" class={PRIMARY_BUTTON} disabled={saveDisabled} onclick={onSave}>{saveLabel}</button>

@@ -6,7 +6,7 @@
   );
 
   /** Add a name here when adding a file to `$lib/icons`. */
-  export type IconName = 'eye' | 'lock' | 'upload';
+  export type IconName = 'chevron-right' | 'eye' | 'lock' | 'menu' | 'upload' | 'x';
 </script>
 
 <script lang="ts">

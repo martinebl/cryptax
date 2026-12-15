@@ -41,7 +41,7 @@
 <div>
     <div class="mb-2 flex flex-wrap items-center justify-between gap-4">
         <h3 class="font-heading text-xl font-semibold tracking-tight text-text-heading">Current Holdings</h3>
-        <div class="flex items-center gap-4">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
             <label class="flex items-center gap-2 text-sm text-text">
                 <input type="checkbox" bind:checked={hideDust}
                     class="h-4 w-4 rounded border-border accent-text" />
@@ -68,6 +68,23 @@
             <th class="px-4 py-3 text-right">Avg Cost / Unit</th>
             <th class="px-4 py-3 text-right">Value Today</th>
             <th class="px-4 py-3 text-right">Unrealized</th>
+        {/snippet}
+        {#snippet compactRow(holding)}
+            {@const value = valueByAsset.get(holding.asset)}
+            <span class="flex items-baseline gap-2">
+                <span class="font-medium text-text-heading">{holding.asset}</span>
+                <span class="ml-auto font-mono text-text-heading">
+                    {#if pricesLoading}<span class="inline-block h-4 w-24 animate-pulse rounded bg-text/10 align-middle"></span>
+                    {:else if value}{fmt(value)} <span class="text-text/50">{currency}</span>
+                    {:else}<span class="text-text/40">—</span>{/if}
+                </span>
+            </span>
+            <span class="mt-1 flex items-baseline gap-2 text-xs">
+                <span class="font-mono text-text">{holding.totalAmount.toFormat(8)}</span>
+                {#if !pricesLoading && value}
+                    <span class="ml-auto font-mono font-medium {valueColor(value.minus(holding.totalCostBasis))}">{signed(value.minus(holding.totalCostBasis))}</span>
+                {/if}
+            </span>
         {/snippet}
         {#snippet row(holding)}
             {@const avgCost = holding.totalCostBasis.div(holding.totalAmount)}

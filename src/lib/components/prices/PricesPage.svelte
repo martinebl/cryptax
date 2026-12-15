@@ -75,7 +75,7 @@
       <Callout tone="success" icon="✓" role="status" class="mb-6">{banner}</Callout>
     {/if}
 
-    <div class="flex flex-col items-start gap-6 editor:flex-row">
+    <div class="flex flex-col items-start gap-6 lg:flex-row">
       <div class="flex w-full min-w-0 flex-1 flex-col gap-6">
         <StillNeeded {needed} {currency} />
         <PriceSetList {sets} onAddMore={openEditor} onRemove={(set) => { pendingRemove = set; removeError = ''; }} />

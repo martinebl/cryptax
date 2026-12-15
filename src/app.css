@@ -91,9 +91,6 @@
   --spacing-editor-aside: 400px;
   --spacing-editor-aside-max: calc(100svh - 6rem);
 
-  /* Breakpoints */
-  --breakpoint-editor: 940px;
-
   /* Font sizes */
   --text-nav: 15px;
   --text-meta: 13px;
@@ -176,6 +173,8 @@
 @layer base {
   :root {
     color-scheme: light;
+    /* The header is sticky on phones: keep scrolled-to content out from under it. */
+    @apply max-sm:scroll-pt-14;
   }
 
   :root.dark {

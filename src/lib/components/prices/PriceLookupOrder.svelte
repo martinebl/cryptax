@@ -10,7 +10,7 @@
   ];
 </script>
 
-<aside class="{INSET_PANEL} w-full editor:w-editor-aside editor:shrink-0" aria-labelledby="price-order-title">
+<aside class="{INSET_PANEL} w-full lg:w-editor-aside lg:shrink-0" aria-labelledby="price-order-title">
   <h2 id="price-order-title" class="mb-3 {PANEL_TITLE}">How a price is found</h2>
   <ol class="flex flex-col gap-2.5">
     {#each STEPS as step, i (step.title)}

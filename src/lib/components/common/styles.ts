@@ -3,6 +3,12 @@
  * control's look here and every use follows.
  */
 
+// ── Page ──────────────────────────────────────────────────────────────────
+/** Side padding of the page column: 16px on a phone, 24px from `sm`. */
+export const PAGE_GUTTER = 'px-4 sm:px-6';
+/** Pulls a bar inside the page column out to the column's edges; pair it with PAGE_GUTTER. */
+export const PAGE_BLEED = '-mx-4 sm:-mx-6';
+
 // ── Text ──────────────────────────────────────────────────────────────────
 /** A field's or block's title ("Quote currency", "Rules"). */
 export const FIELD_TITLE = 'text-sm font-semibold text-text-heading';
@@ -21,7 +27,7 @@ export const HINT = `mt-1.5 ${FIELD_DESC}`;
 const CONTROL = 'rounded-lg border border-border bg-bg-card text-sm text-text-heading focus:border-accent focus:outline-none';
 export const INPUT = `w-full px-3 py-2 ${CONTROL}`;
 export const INPUT_ERROR = 'border-danger ring-2 ring-danger-border';
-export const SELECT = `px-2.5 py-1.5 ${CONTROL}`;
+export const SELECT = `max-w-full px-2.5 py-1.5 ${CONTROL}`;
 export const MONO_INPUT = `px-2.5 py-1.5 font-mono ${CONTROL}`;
 
 // ── Containers ────────────────────────────────────────────────────────────
@@ -33,15 +39,15 @@ export const EMPTY_BOX = 'rounded-lg border border-dashed border-border p-3.5';
 export const INSET_PANEL = 'rounded-lg bg-bg-card px-3.5 py-3';
 
 // ── Buttons ───────────────────────────────────────────────────────────────
-const OUTLINE_BUTTON = 'cursor-pointer rounded-lg border border-border bg-transparent px-3 py-1.5 text-sm text-text transition-colors';
+const OUTLINE_BUTTON = 'pointer-coarse:min-h-10 cursor-pointer rounded-lg border border-border bg-transparent px-3 py-1.5 text-sm text-text transition-colors';
 export const PRIMARY_BUTTON =
-  'cursor-pointer rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-40';
+  'pointer-coarse:min-h-10 cursor-pointer rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-40';
 export const SECONDARY_BUTTON = `${OUTLINE_BUTTON} hover:border-accent hover:text-text-heading`;
 export const DANGER_BUTTON = `${OUTLINE_BUTTON} hover:border-danger-border hover:text-danger`;
 export const GHOST_BUTTON =
-  'cursor-pointer rounded-lg border border-transparent bg-transparent px-2.5 py-1.5 text-sm text-text-muted transition-colors hover:text-text-heading';
+  'pointer-coarse:min-h-10 cursor-pointer rounded-lg border border-transparent bg-transparent px-2.5 py-1.5 text-sm text-text-muted transition-colors hover:text-text-heading';
 export const ICON_BUTTON =
-  'size-7 cursor-pointer rounded-md border border-transparent bg-transparent text-xs text-text transition-colors hover:border-border hover:text-text-heading disabled:cursor-default disabled:opacity-30';
+  'size-7 pointer-coarse:size-10 cursor-pointer rounded-md border border-transparent bg-transparent text-xs text-text transition-colors hover:border-border hover:text-text-heading disabled:cursor-default disabled:opacity-30';
 const TEXT_BUTTON = 'cursor-pointer border-none bg-transparent p-0 underline underline-offset-2';
 export const LINK_BUTTON = `${TEXT_BUTTON} text-xs font-semibold text-accent`;
 export const MUTED_LINK_BUTTON = `${TEXT_BUTTON} text-xs text-text`;
