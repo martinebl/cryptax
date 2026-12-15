@@ -55,11 +55,12 @@ export const MATCH_LABELS: Record<MatchMode, string> = {
 
 /** How an issue of each severity is marked. */
 export const SEV_ICON: Record<ConfigIssue['sev'], string> = { error: '✕', warn: '⚠' };
-export const SEV_TONE: Record<ConfigIssue['sev'], Tone> = { error: 'danger', warn: 'warning' };
+export const SEV_TONE: Record<ConfigIssue['sev'], Extract<Tone, 'danger' | 'warning'>> = { error: 'danger', warn: 'warning' };
 
 export const SECTION_IDS: Record<IssueSection, string> = {
   format: 'sec-format',
   columns: 'sec-columns',
+  dates: 'sec-dates',
   type: 'sec-type',
   currencies: 'sec-currencies',
 };
@@ -67,6 +68,7 @@ export const SECTION_IDS: Record<IssueSection, string> = {
 export const SECTION_LABELS: Record<IssueSection, string> = {
   format: 'Format',
   columns: 'Columns',
+  dates: 'Dates',
   type: 'Type',
   currencies: 'Currencies',
 };

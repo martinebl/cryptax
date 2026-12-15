@@ -1,10 +1,9 @@
 <script lang="ts">
-  import type { CustomImporterConfig, DateFormatId } from '$lib/types';
-  import { DATE_FORMAT_IDS } from '$lib/types';
+  import type { CustomImporterConfig } from '$lib/types';
   import type { ConfigIssue, SectionState } from '$lib/importers/custom';
   import EditorSection from '$lib/components/importers/editor/EditorSection.svelte';
   import Segmented from '$lib/components/importers/editor/Segmented.svelte';
-  import { FIELD_DESC, FIELD_TITLE, HINT, INPUT, INPUT_ERROR, LABEL, MONO_INPUT, TONE_BOX } from '$lib/components/common/styles';
+  import { HINT, INPUT, INPUT_ERROR, LABEL, MONO_INPUT } from '$lib/components/common/styles';
 
   interface Props {
     draft: CustomImporterConfig;
@@ -13,20 +12,9 @@
     /** Show the name field as wrong (taken, or missing once Save was tried). */
     nameError: boolean;
     hasSample: boolean;
-    /** Formats that read the sample's dates. */
-    fittingFormats: DateFormatId[];
   }
 
-  let { draft = $bindable(), badge, issues, nameError, hasSample, fittingFormats }: Props = $props();
-
-  /** The sample has dates a format could read, but no selected format reads them all. */
-  const unpicked = $derived(fittingFormats.length > 0 && !draft.dateFormats.some((f) => fittingFormats.includes(f)));
-
-  const toggleDateFormat = (format: DateFormatId) => {
-    draft.dateFormats = draft.dateFormats.includes(format)
-      ? draft.dateFormats.filter((f) => f !== format)
-      : [...draft.dateFormats, format];
-  };
+  let { draft = $bindable(), badge, issues, nameError, hasSample }: Props = $props();
 </script>
 
 <EditorSection section="format" number={1} title="Name & file format" badge={badge} {issues}>
@@ -64,7 +52,7 @@
     </div>
   </div>
 
-  <div class="mb-5">
+  <div>
     <span class={LABEL}>Header row</span>
     <div class="flex flex-wrap items-center gap-2.5">
       <Segmented
@@ -85,45 +73,5 @@
         ? 'Uses the first line that contains every required column. Handy when exports start with a few lines of account details.'
         : 'The header is the first line after the skipped rows.'}
     </p>
-  </div>
-
-  <fieldset class="mb-5">
-    <legend class={FIELD_TITLE}>Date formats</legend>
-    <p class="mb-2 {FIELD_DESC}">
-      Tried in the order you pick them (the number on each).{hasSample ? ' ✓ marks a format that reads the dates in your sample.' : ''}
-    </p>
-    <div class="flex flex-wrap gap-1.5">
-      {#each DATE_FORMAT_IDS as format (format)}
-        {@const position = draft.dateFormats.indexOf(format)}
-        <button
-          type="button"
-          aria-pressed={position >= 0}
-          class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs transition-colors
-            {position >= 0 ? 'border-accent bg-accent-bg text-text-heading' : 'border-border bg-surface text-text hover:border-accent'}"
-          onclick={() => toggleDateFormat(format)}
-        >
-          {#if position >= 0}<span class="font-bold text-accent">{position + 1}</span>{/if}
-          <span>{format}</span>
-          {#if fittingFormats.includes(format)}<span class="text-success" title="Reads the dates in your sample">✓</span>{/if}
-        </button>
-      {/each}
-    </div>
-    {#if unpicked}
-      <p class="mt-2 rounded-lg border px-3 py-2 text-xs leading-relaxed text-text-heading {TONE_BOX.warning}" role="note">
-        Pick a format marked ✓ so the dates in your sample can be read.{fittingFormats.includes('DD/MM/YYYY HH:mm') && fittingFormats.includes('MM/DD/YYYY HH:mm')
-          ? ' Both day-first and month-first fit, so choose the one your exchange uses: 07/03 is 7 March day-first, 3 July month-first.'
-          : ''}
-      </p>
-    {/if}
-  </fieldset>
-
-  <div>
-    <span class={LABEL}>Dates without a time zone are in</span>
-    <Segmented
-      label="Time zone"
-      options={[{ value: 'utc', label: 'UTC' }, { value: 'local', label: 'My local time' }]}
-      value={draft.timezone}
-      onchange={(v) => { draft.timezone = v; }}
-    />
   </div>
 </EditorSection>

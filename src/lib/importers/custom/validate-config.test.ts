@@ -63,7 +63,7 @@ describe('validateConfig', () => {
   });
 
   it('reports a missing date format', () => {
-    expect(issues({ ...valid(), dateFormats: [] })).toContain('missing format: Pick at least one date format.');
+    expect(issues({ ...valid(), dateFormats: [] })).toContain('missing dates: Pick at least one date format.');
   });
 
   it('reports a missing type column and an empty rule value', () => {

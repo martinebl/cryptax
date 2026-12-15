@@ -2,6 +2,7 @@
   import type { ColumnRole, ColumnRow } from '$lib/importers/custom';
   import { COLUMN_ROLES, ROLE_LABELS } from '$lib/importers/custom';
   import { LINK_BUTTON, MUTED_LINK_BUTTON, SELECT } from '$lib/components/common/styles';
+  import Icon from '$lib/components/common/Icon.svelte';
 
   interface Props {
     row: ColumnRow;
@@ -28,9 +29,7 @@
   <td class="px-3.5 py-2 align-middle">
     {#if row.locked}
       <span class="inline-flex items-center gap-1.5 text-xs text-text-heading" title="Always required: this column holds the {ROLE_LABELS[primary ?? 'date'].toLowerCase()}">
-        <svg aria-hidden="true" class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path>
-        </svg>
+        <Icon name="lock" class="size-3" />
         Required
       </span>
     {:else}
@@ -71,10 +70,16 @@
       {/each}
     </select>
     {#if suggestedRole && !primary}
-      <span class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-text-muted">
-        Looks like
-        <button type="button" class={LINK_BUTTON} onclick={() => onrole(suggestedRole, undefined)} aria-label="Use {row.name} as {ROLE_LABELS[suggestedRole]}">{ROLE_LABELS[suggestedRole]}</button>
-      </span>
+      <button
+        type="button"
+        class="mt-1.5 flex w-full cursor-pointer items-center gap-1.5 rounded-md border border-accent-border bg-accent-bg px-2 py-1 text-left text-xs text-text-heading transition-colors hover:border-accent"
+        aria-label="Use {ROLE_LABELS[suggestedRole]} as the role of {row.name} (suggested)"
+        title="Suggested from the column's name"
+        onclick={() => onrole(suggestedRole, undefined)}
+      >
+        <span aria-hidden="true" class="font-bold text-accent">+</span>
+        <span class="flex-1">Use as <strong class="font-bold">{ROLE_LABELS[suggestedRole]}</strong></span>
+      </button>
     {/if}
     {#each row.roles.slice(1) as role (role)}
       <span class="mt-1 mr-1 inline-flex items-center gap-1 rounded-md border border-border px-1.5 text-xs text-text">

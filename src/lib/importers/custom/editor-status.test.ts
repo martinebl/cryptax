@@ -40,8 +40,8 @@ describe('checklist', () => {
     const items = checklist(named, []);
     expect(items.map((i) => [i.label, i.done, i.section])).toEqual([
       ['A name', true, 'format'],
-      ['At least one date format', true, 'format'],
       ['Columns for Date, Asset and Amount', false, 'columns'],
+      ['At least one date format', false, 'dates'],
       ['Where the transaction type comes from', true, 'type'],
     ]);
   });

@@ -12,6 +12,8 @@ export const FIELD_DESC = 'text-xs leading-relaxed text-text';
 export const BODY = 'text-sm leading-relaxed text-text';
 /** Small uppercase label over a panel ("Auto-detection", "Sample"). */
 export const PANEL_TITLE = 'font-mono text-xs font-semibold tracking-wider text-text-muted uppercase';
+/** A value from the user's file or config shown in running text: a column name, a sample value. */
+export const MONO_VALUE = 'font-mono text-xs font-medium text-text-heading';
 export const LABEL = `mb-1.5 block ${FIELD_TITLE}`;
 export const HINT = `mt-1.5 ${FIELD_DESC}`;
 
@@ -27,6 +29,8 @@ export const CARD = 'rounded-xl border border-border bg-surface';
 export const SECTION = `${CARD} p-5`;
 /** Placeholder for something that has nothing to show yet. */
 export const EMPTY_BOX = 'rounded-lg border border-dashed border-border p-3.5';
+/** A grey box set into a section, for read-only context (examples, summaries). */
+export const INSET_PANEL = 'rounded-lg bg-bg-card px-3.5 py-3';
 
 // ── Buttons ───────────────────────────────────────────────────────────────
 const OUTLINE_BUTTON = 'cursor-pointer rounded-lg border border-border bg-transparent px-3 py-1.5 text-sm text-text transition-colors';

@@ -9,7 +9,8 @@ export const emptyConfig = (id: string): CustomImporterConfig => ({
   requiredColumns: [],
   delimiter: ',',
   decimalSeparator: '.',
-  dateFormats: ['iso'],
+  // None until a sample's dates pick one, or the user does: guessing would only hide the to-do.
+  dateFormats: [],
   timezone: 'utc',
   columns: { date: '', asset: '', amount: '' },
   type: { mode: 'column', rules: [] },

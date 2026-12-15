@@ -19,8 +19,10 @@
   import EditorSection from '$lib/components/importers/editor/EditorSection.svelte';
   import Table from '$lib/components/common/Table.svelte';
   import ColumnTableRow from '$lib/components/importers/editor/ColumnTableRow.svelte';
+  import RoleGuide from '$lib/components/importers/editor/RoleGuide.svelte';
+  import Callout from '$lib/components/common/Callout.svelte';
   import { plural } from '$lib/text';
-  import { BODY, MONO_INPUT, SECONDARY_BUTTON, TONE_BOX, TONE_TEXT } from '$lib/components/common/styles';
+  import { BODY, INSET_PANEL, MONO_INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON, TONE_BOX, TONE_TEXT } from '$lib/components/common/styles';
 
   interface Props {
     draft: CustomImporterConfig;
@@ -29,6 +31,8 @@
     badge: SectionState;
     issues: ConfigIssue[];
     gentle: boolean;
+    /** A brand-new importer: the role guide starts open. */
+    fresh: boolean;
     /** The sample's header row; empty without a sample. */
     headers: string[];
     /** The sample's first data row, by header. */
@@ -37,11 +41,14 @@
     fitDates: (c: CustomImporterConfig) => CustomImporterConfig;
   }
 
-  let { draft = $bindable(), listed = $bindable(), badge, issues, gentle, headers: sampleHeaders, firstRow, fitDates }: Props = $props();
+  let { draft = $bindable(), listed = $bindable(), badge, issues, gentle, fresh, headers: sampleHeaders, firstRow, fitDates }: Props = $props();
 
   let newColumn = $state('');
 
   const hasSample = $derived(sampleHeaders.length > 0);
+  /** A column's first sample value; undefined without a sample, when the sample lacks the column, or when it is blank. */
+  const firstValue = (column: string): string | undefined =>
+    firstRow && sampleHeaders.includes(column) ? (firstRow[column] ?? '').trim() || undefined : undefined;
   const rows = $derived(columnRows(draft, sampleHeaders, listed));
   const coreRoleSet = $derived(new Set(coreRoles(draft)));
   const suggestions = $derived(suggestRoles(draft, sampleHeaders));
@@ -73,12 +80,23 @@
 
 <EditorSection section="columns" number={2} title="Columns" badge={badge} {issues}>
   {#snippet intro()}
-    <p class="-mt-2 mb-3.5 {BODY}">
-      One row per column in your file. Give a role to each column Kryptally should read. Columns marked
-      <span class="font-semibold text-text-heading">In every file</span> identify this format: a file is recognised only if it has
-      all of them. Date, Asset, Amount and Type are always included, so they follow the column you pick.
-    </p>
+    One row per column in your file. Give a role to each column Kryptally should read. Columns marked
+    <span class="font-semibold text-text-heading">In every file</span> identify this format: a file is recognised only if it has
+    all of them. Date, Asset, Amount and Type are always included, so they follow the column you pick.
   {/snippet}
+
+  <RoleGuide {draft} open={fresh} {firstValue} />
+
+  {#if suggestions.length > 0}
+    <Callout tone="accent" icon="✦" class="mb-3.5">
+      Kryptally has a guess for {plural(suggestions.length, 'column')}. Click a suggestion below to use it, or use them all and check the result.
+      {#snippet action()}
+        <button type="button" class={PRIMARY_BUTTON} onclick={() => edit(applySuggestions(draft, suggestions))}>
+          {suggestions.length === 1 ? 'Use the suggestion' : `Use all ${suggestions.length} suggestions`}
+        </button>
+      {/snippet}
+    </Callout>
+  {/if}
 
   <ul class="mb-3.5 flex flex-wrap gap-1.5" aria-label="Roles">
     {#each stripRoles as role (role)}
@@ -95,15 +113,6 @@
       </li>
     {/each}
   </ul>
-
-  {#if suggestions.length > 1}
-    <div class="mb-3.5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-bg-card px-3.5 py-2.5 text-sm text-text">
-      <span>{plural(suggestions.length, 'column')} in your sample have names that suggest a role.</span>
-      <button type="button" class={SECONDARY_BUTTON} onclick={() => edit(applySuggestions(draft, suggestions))}>
-        Use {suggestions.length} suggested roles
-      </button>
-    </div>
-  {/if}
 
   <Table
     rows={rows}
@@ -143,7 +152,7 @@
     <button type="submit" class={SECONDARY_BUTTON}>Add column</button>
   </form>
 
-  <div class="mt-4 rounded-lg bg-bg-card px-3.5 py-3 {BODY}">
+  <div class="mt-4 {INSET_PANEL} {BODY}">
     <span class="font-semibold text-text-heading">Recognised by {plural(draft.requiredColumns.length, 'column')}:</span>
     <span class="font-mono text-xs">{draft.requiredColumns.length > 0 ? draft.requiredColumns.join(' · ') : 'none yet'}</span>
     {#if hasSample && draft.requiredColumns.length > 0 && draft.requiredColumns.length <= 4}

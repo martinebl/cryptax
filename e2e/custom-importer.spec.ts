@@ -49,8 +49,10 @@ test('creates a custom importer and imports a file with it', async ({ page }) =>
   await expect(page.getByRole('radio', { name: 'Semicolon ;' })).toBeChecked();
 
   await page.locator('#importer-name').fill(IMPORTER_NAME);
-  // Every column's role is guessed from its name.
-  await page.getByRole('button', { name: 'Use 5 suggested roles' }).click();
+  // Every column's role is guessed from its name, but only suggested until accepted.
+  await expect(page.getByRole('combobox', { name: 'Role of Coin' })).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Use Asset as the role of Coin (suggested)' })).toBeVisible();
+  await page.getByRole('button', { name: 'Use all 5 suggestions' }).click();
   const role = (column: string) => page.getByRole('combobox', { name: `Role of ${column}` });
   await expect(role('Executed At')).toHaveValue('date');
   await expect(role('Side')).toHaveValue('type');
@@ -63,7 +65,7 @@ test('creates a custom importer and imports a file with it', async ({ page }) =>
   await page.getByRole('button', { name: 'Add rules for 2 unmatched values' }).click();
   await expect(page.getByRole('textbox', { name: /Value for rule/ })).toHaveCount(2);
 
-  await page.getByRole('radiogroup', { name: 'Quote currency' }).getByRole('radio', { name: 'Same for every row' }).click();
+  await page.getByRole('radiogroup', { name: 'Quote currency' }).getByRole('radio', { name: 'Nowhere, but it’s always the same' }).click();
   await page.locator('#quote-value').fill('DKK');
 
   const preview = page.getByRole('table', { name: 'Preview of the first rows' });
@@ -147,8 +149,10 @@ test('picks the date format that reads the sample once the date column is known'
 
   const dotted = page.getByRole('button', { name: /DD\.MM\.YYYY HH:mm/ });
   await expect(dotted).toHaveAttribute('aria-pressed', 'false');
-  await page.getByRole('button', { name: 'Use 4 suggested roles' }).click();
+  await page.getByRole('button', { name: 'Use all 4 suggestions' }).click();
   await expect(dotted).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#sec-dates').getByText('Picked for you:')).toBeVisible();
+  await expect(page.locator('#sec-dates').getByText('17.08.2022 14:05')).toBeVisible();
 
   // Every row is a buy (default kind); the quote currency is read from the value by default.
   await page.getByRole('radiogroup', { name: 'Where the transaction type comes from' }).getByRole('radio', { name: 'Same for every row' }).click();

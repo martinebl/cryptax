@@ -6,7 +6,8 @@
   import EditorSection from '$lib/components/importers/editor/EditorSection.svelte';
   import Segmented from '$lib/components/importers/editor/Segmented.svelte';
   import TypeValues from '$lib/components/importers/editor/TypeValues.svelte';
-  import { KIND_LABELS, KIND_SHORT_LABELS, MATCH_LABELS, SECTION_IDS } from '$lib/components/importers/labels';
+  import ColumnRef from '$lib/components/importers/editor/ColumnRef.svelte';
+  import { KIND_LABELS, KIND_SHORT_LABELS, MATCH_LABELS } from '$lib/components/importers/labels';
   import { EMPTY_BOX, FIELD_DESC, FIELD_TITLE, ICON_BUTTON, LABEL, MONO_INPUT, SECONDARY_BUTTON, SELECT } from '$lib/components/common/styles';
 
   interface Props {
@@ -37,7 +38,7 @@
   const addRules = (values: string[]) => editRules((t) => ({ ...t, rules: [...t.rules, ...values.map(ruleForValue)] }));
 </script>
 
-<EditorSection section="type" number={3} title="Transaction type" badge={badge} {issues}>
+<EditorSection section="type" number={4} title="Transaction type" badge={badge} {issues}>
   <div class="mb-4 flex flex-wrap items-center gap-2.5">
     <Segmented
       label="Where the transaction type comes from"
@@ -46,14 +47,7 @@
       onchange={setMode}
     />
     {#if draft.type.mode === 'column'}
-      <span class="text-sm text-text">
-        Column:
-        {#if draft.columns.type}
-          <span class="font-mono text-xs font-medium text-text-heading">{draft.columns.type}</span>
-        {:else}
-          <a href="#{SECTION_IDS.columns}" class="font-mono text-xs font-medium text-danger">none chosen yet</a>
-        {/if}
-      </span>
+      <ColumnRef column={draft.columns.type ?? ''} />
     {:else}
       <select class={SELECT} aria-label="Type for every row" bind:value={draft.type.kind}>
         {#each ROW_KINDS as kind (kind)}
@@ -67,8 +61,8 @@
     {@const type = draft.type}
     <div class="flex flex-wrap items-start gap-5">
       <div class="min-w-0 flex-3 basis-96">
-        <p class={FIELD_TITLE}>Rules</p>
-        <p class="mb-2.5 {FIELD_DESC}">Checked top to bottom, ignoring upper/lower case. The first match wins.</p>
+        <p class={FIELD_TITLE}>Your rules</p>
+        <p class="mb-2.5 {FIELD_DESC}">This is what’s saved with the importer. Checked top to bottom, ignoring upper/lower case. The first match wins.</p>
         {#if type.rules.length === 0}
           <p class="mb-2 {EMPTY_BOX} text-sm text-text">No rules yet.</p>
         {/if}
