@@ -55,6 +55,27 @@
         <th class="px-4 py-3 text-right">Fee</th>
         <th class="px-4 py-3">Source</th>
     {/snippet}
+    {#snippet compactRow(tx)}
+        {@const amount = txAmount(tx)}
+        <span class="flex items-center gap-2">
+            <span class="font-mono text-text-heading">{tx.date.toISOString().slice(0, 10)}</span>
+            <Badge color={typeBadgeColor(tx.type)}>{tx.type}</Badge>
+        </span>
+        <span class="mt-1 flex flex-wrap items-baseline gap-x-2 text-xs">
+            {#if isTrade(tx)}
+                <span class="font-medium text-text-heading">{tx.fromAsset} → {tx.toAsset}</span>
+                <span class="font-mono"><span class="text-negative">-{tx.fromAmount?.toFormat(8)}</span> / <span class="text-positive">+{tx.toAmount?.toFormat(8)}</span></span>
+            {:else}
+                <span class="font-medium text-text-heading">{txAsset(tx)}</span>
+                {#if amount}
+                    <span class="font-mono {txDirection(tx) === '+' ? 'text-positive' : txDirection(tx) === '-' ? 'text-negative' : ''}">{txDirection(tx)}{amount.toFormat(8)}</span>
+                {/if}
+            {/if}
+            {#if tx.feeAmount && tx.feeAmount.gt(0)}
+                <span class="font-mono text-text-muted">fee {tx.feeAmount.toFormat(8)} {tx.feeAsset}</span>
+            {/if}
+        </span>
+    {/snippet}
     {#snippet row(tx)}
         {@const amount = txAmount(tx)}
         <td class="px-4 py-3 font-mono text-text-heading">

@@ -90,10 +90,7 @@
   };
 
   const scrollToPricePanel = () => {
-    if (pricePanel) {
-      const y = pricePanel.getBoundingClientRect().top + window.scrollY - 28;
-      window.scrollTo({ top: y, behavior: 'smooth' });
-    }
+    pricePanel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (highlightTimeout) clearTimeout(highlightTimeout);
     highlightPricePanel = true;
     highlightTimeout = setTimeout(() => { highlightPricePanel = false; }, 2800);
@@ -112,7 +109,7 @@
 
       <!-- Stored transactions -->
       {#if storedTransactionCount > 0}
-        <div class="mb-5 flex items-center justify-between rounded-lg border border-border bg-bg-card px-3 py-2">
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-bg-card px-3 py-2">
           <p class="text-sm text-text">
             {storedTransactionCount} transaction{storedTransactionCount === 1 ? '' : 's'} stored in your browser
           </p>
@@ -159,7 +156,7 @@
           <LiveImporter {liveSources} onConfirm={handleEnrich} {onNavigate} {storage} />
         {:else}
           <!-- Browser: desktop-only notice -->
-          <div class="mt-2 rounded-xl border border-border bg-bg-card px-7 py-6">
+          <div class="mt-2 rounded-xl border border-border bg-bg-card px-5 py-6 sm:px-7">
             <Badge variant="outlined" color="accent">Desktop app only</Badge>
             <h3 class="mt-4 text-lg font-bold tracking-tight text-text-heading">Connect an exchange directly</h3>
             <p class="mt-2.5 max-w-lg text-sm leading-relaxed text-text">
@@ -206,7 +203,7 @@
     <!-- ===== RIGHT: PRICE DATA ===== -->
     <div
       bind:this={pricePanel}
-      class="rounded-2xl border bg-surface p-6 transition-all duration-300 lg:sticky lg:top-8
+      class="scroll-mt-7 rounded-2xl border bg-surface p-6 transition-all duration-300 lg:sticky lg:top-8
         {highlightPricePanel ? 'border-accent ring-4 ring-accent/20' : 'border-border'}"
     >
       <h2 class="mb-2 font-heading text-xl font-semibold text-text-heading">Price data</h2>

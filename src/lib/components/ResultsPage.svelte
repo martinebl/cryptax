@@ -14,6 +14,7 @@
   import { filterDustHoldings } from '$lib/engine/dust-filter';
   import ActivitiesTable from '$lib/components/ActivitiesTable.svelte';
   import { valueColor } from '$lib/components/valueColor';
+  import { SELECT } from '$lib/components/common/styles';
 
   interface Props {
     transactions: Transaction[];
@@ -182,9 +183,9 @@
     </div>
   {:else}
     <!-- Header + year selector -->
-    <div class="flex flex-wrap items-end justify-between gap-6">
+    <div class="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-6">
       <div>
-        <h1 class="m-0 font-heading text-3xl font-bold tracking-tight text-text-heading">
+        <h1 class="m-0 font-heading text-2xl font-bold sm:text-3xl tracking-tight text-text-heading">
           Tax Report <span class="font-medium text-text/50">— {countryConfig.country}</span>
         </h1>
         <p class="mt-1.5 text-sm text-text">
@@ -193,7 +194,18 @@
         </p>
       </div>
       {#if availableYears.length > 0}
-        <div class="flex gap-1.5 rounded-xl bg-bg-card p-1">
+        <select
+          class="{SELECT} sm:hidden"
+          aria-label="Tax year"
+          value={String(effectiveYear)}
+          onchange={(e) => { const v = e.currentTarget.value; selectedYear = v === 'all' ? 'all' : Number(v); }}
+        >
+          <option value="all">All years</option>
+          {#each availableYears as year}
+            <option value={String(year)}>{year}</option>
+          {/each}
+        </select>
+        <div class="hidden gap-1.5 rounded-xl bg-bg-card p-1 sm:flex">
           <button class={yearButtonClass(effectiveYear === 'all')} onclick={() => (selectedYear = 'all')}>
             All
           </button>
@@ -210,13 +222,13 @@
     <!-- Hero -->
     {@const total = summary.totalGains.plus(summary.totalLosses)}
     {@const gainPct = total.gt(0) ? summary.totalGains.div(total).times(100).toNumber() : 50}
-    <div class="mt-6 flex flex-wrap rounded-2xl border border-border bg-bg shadow-sm">
+    <div class="mt-6 flex flex-col rounded-2xl md:flex-row md:flex-wrap border border-border bg-bg shadow-sm">
       <!-- Realized result -->
-      <div class="min-w-[320px] flex-[1.7] p-8">
+      <div class="flex-[1.7] p-6 sm:p-8 md:min-w-[320px]">
         <div class="text-xs font-semibold uppercase tracking-wider text-text">
           {summary.netGainLoss.gte(0) ? 'Net realized gain' : 'Net realized loss'} · {periodLabel}
         </div>
-        <div class="mt-2.5 font-mono text-5xl font-semibold leading-none tracking-tight {valueColor(summary.netGainLoss)}">
+        <div class="mt-2.5 font-mono text-4xl font-semibold sm:text-5xl leading-none tracking-tight {valueColor(summary.netGainLoss)}">
           {signed(summary.netGainLoss)}<span class="ml-2 text-xl text-text/40">{countryConfig.currency}</span>
         </div>
 
@@ -234,7 +246,7 @@
       </div>
 
       <!-- Taxable income + estimated tax -->
-      <div class="flex min-w-[240px] flex-1 flex-col gap-5 border-t border-border p-8 md:border-l md:border-t-0">
+      <div class="flex flex-1 flex-col gap-5 border-t border-border p-6 sm:p-8 md:min-w-[240px] md:border-l md:border-t-0">
         <div>
           <div class="text-xs font-semibold uppercase tracking-wider text-text">Taxable income</div>
           <div class="mt-2 font-mono text-2xl font-semibold text-text-heading">
