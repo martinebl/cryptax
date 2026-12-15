@@ -6,7 +6,7 @@ import { test, expect, type Page } from '@playwright/test';
  */
 
 const PHONE = { width: 360, height: 780 };
-const WIDTHS = [360, 768];
+const WIDTHS = [360, 640, 768];
 
 const LEDGER_CSV = [
   'Operation Date,Status,Currency Ticker,Operation Type,Operation Amount,Operation Fees,Operation Hash,Account Name,Account xpub,Countervalue Ticker,Countervalue at Operation Date',
@@ -20,6 +20,13 @@ const BINANCE_CSV = [
   '111,21-07-02 16:40:00,Spot,Buy,ETH,2.8,',
   '111,22-10-19 11:05:00,Spot,Sell,BTC,-0.12,',
   '111,23-05-27 08:30:00,Spot,Staking Rewards,ETH,0.041,',
+].join('\n');
+
+// Daily prices with made-up values.
+const PRICE_FILE = [
+  'Date,Open,High,Low,Close,Adj Close,Volume',
+  '2022-08-16,4093.5,4150.2,4071.8,4118.6,4118.6,51230',
+  '2022-08-17,4118.6,4162.9,4087.3,4120.0,4120.0,48870',
 ].join('\n');
 
 const IMPORTER_SAMPLE = [
@@ -71,7 +78,7 @@ for (const width of WIDTHS) {
   test.describe(`${width}px`, () => {
     test.use({ viewport: { width, height: 780 } });
 
-    test(`home, import and importers fit ${width}px`, async ({ page }) => {
+    test(`home, import, importers and prices fit ${width}px`, async ({ page }) => {
       await page.route(/api\.coingecko\.com|api\.frankfurter\.(app|dev)/, (route) => route.abort());
       await page.goto('/');
       await expectNoSidewaysScroll(page, 'Home');
@@ -94,6 +101,13 @@ for (const width of WIDTHS) {
       await page.getByLabel('Sample file').setInputFiles({ name: 'a-rather-long-sample-file-name-from-an-exchange.csv', mimeType: 'text/csv', buffer: Buffer.from(IMPORTER_SAMPLE) });
       await page.getByRole('button', { name: /^Use all \d+ suggestions$/ }).click();
       await expectNoSidewaysScroll(page, 'Importer editor with a sample');
+
+      await goTo(page, 'Prices');
+      await expectNoSidewaysScroll(page, 'Prices overview with a price still needed');
+      await page.getByRole('button', { name: 'Add price file' }).click();
+      await expectNoSidewaysScroll(page, 'Price editor without a file');
+      await page.getByLabel('Price file').setInputFiles({ name: 'a-rather-long-price-file-name-BTC-DKK.csv', mimeType: 'text/csv', buffer: Buffer.from(PRICE_FILE) });
+      await expectNoSidewaysScroll(page, 'Price editor with a file');
     });
 
     test(`results fit ${width}px`, async ({ page }) => {

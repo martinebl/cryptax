@@ -3,10 +3,11 @@
   import { MATCH_MODES, ROW_KINDS } from '$lib/types';
   import type { ConfigIssue, SectionState, TypeStats } from '$lib/importers/custom';
   import { ruleForValue, setTypeConfig } from '$lib/importers/custom';
-  import EditorSection from '$lib/components/importers/editor/EditorSection.svelte';
-  import Segmented from '$lib/components/importers/editor/Segmented.svelte';
+  import { SECTION_IDS } from '$lib/components/importers/labels';
+  import EditorSection from '$lib/components/csv-editor/EditorSection.svelte';
+  import Segmented from '$lib/components/common/Segmented.svelte';
   import TypeValues from '$lib/components/importers/editor/TypeValues.svelte';
-  import ColumnRef from '$lib/components/importers/editor/ColumnRef.svelte';
+  import ColumnRef from '$lib/components/csv-editor/ColumnRef.svelte';
   import { KIND_LABELS, KIND_SHORT_LABELS, MATCH_LABELS } from '$lib/components/importers/labels';
   import { EMPTY_BOX, FIELD_DESC, FIELD_TITLE, ICON_BUTTON, LABEL, MONO_INPUT, SECONDARY_BUTTON, SELECT } from '$lib/components/common/styles';
 
@@ -38,7 +39,7 @@
   const addRules = (values: string[]) => editRules((t) => ({ ...t, rules: [...t.rules, ...values.map(ruleForValue)] }));
 </script>
 
-<EditorSection section="type" number={4} title="Transaction type" badge={badge} {issues}>
+<EditorSection id={SECTION_IDS.type} number={4} title="Transaction type" badge={badge} {issues}>
   <div class="mb-4 flex flex-wrap items-center gap-2.5">
     <Segmented
       label="Where the transaction type comes from"
@@ -47,7 +48,7 @@
       onchange={setMode}
     />
     {#if draft.type.mode === 'column'}
-      <ColumnRef column={draft.columns.type ?? ''} />
+      <ColumnRef column={draft.columns.type ?? ''} href="#{SECTION_IDS.columns}" />
     {:else}
       <select class={SELECT} aria-label="Type for every row" bind:value={draft.type.kind}>
         {#each ROW_KINDS as kind (kind)}

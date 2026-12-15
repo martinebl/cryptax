@@ -6,7 +6,7 @@
 
   interface Props {
     currentPage: string;
-    /** Import and Results need a country first. */
+    /** Import, Prices and Results need a country first. */
     hasCountry: boolean;
     onNavigate: (page: string) => void;
     /** Whether the phone menu is open; the page behind it should be inert while it is. */
@@ -19,6 +19,7 @@
     { page: 'home', label: 'Home' },
     { page: 'import', label: 'Import', needsCountry: true },
     { page: 'importers', label: 'Importers', hint: 'Custom CSV formats' },
+    { page: 'prices', label: 'Prices', hint: 'Your own daily prices', needsCountry: true },
     { page: 'results', label: 'Results', needsCountry: true },
   ];
 

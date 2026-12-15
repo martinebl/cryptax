@@ -1,12 +1,14 @@
 import type BigNumber from 'bignumber.js';
 import type { CustomImporterConfig, DateFormatId, RowKind, Transaction } from '$lib/types';
 import { isIsoFiat } from '$lib/converters/fiat-currencies';
-import type { Table } from '$lib/importers/custom/csv-table';
-import { columnValues, readHeaders, readTable } from '$lib/importers/custom/csv-table';
+import type { Table } from '$lib/csv/table';
+import { columnValues, readHeaders, readTable } from '$lib/csv/table';
 import { createCustomImporter } from '$lib/importers/custom/create-custom-importer';
 import { mapRow, resolveRowKind } from '$lib/importers/custom/row-to-transaction';
-import { parseMoneyCell } from '$lib/importers/custom/parse-number';
-import { unreadDate } from '$lib/importers/custom/date-fit';
+import { parseMoneyCell } from '$lib/csv/numbers';
+import { sampleDateFit, unreadDate } from '$lib/importers/custom/date-fit';
+import { DAY_MONTH_WARNING, checkDecimalSeparator } from '$lib/csv-editor/checks';
+import { warning } from '$lib/csv-editor/issues';
 import type { ColumnRole } from '$lib/importers/custom/column-roles';
 import { COLUMN_ROLES, ROLE_LABELS, columnForRole, coreColumns } from '$lib/importers/custom/column-roles';
 import { typeValueStats } from '$lib/importers/custom/type-rules';
@@ -134,7 +136,7 @@ export const detectSample = (config: CustomImporterConfig, csv: string): Detecti
 /** A role's name inside a sentence: "its total value values". */
 const roleNoun = (role: ColumnRole): string => ROLE_LABELS[role].toLowerCase();
 
-const warn = (section: ConfigIssue['section'], message: string): ConfigIssue => ({ sev: 'warn', section, message });
+const warn = (section: ConfigIssue['section'], message: string, fix?: ConfigIssue['fix']): ConfigIssue => warning(section, message, fix);
 
 const columnWarnings = (config: CustomImporterConfig, headers: readonly string[]): ConfigIssue[] => {
   const absent = (c: string) => !headers.includes(c);
@@ -168,12 +170,28 @@ const typeWarnings = (config: CustomImporterConfig, table: Table): ConfigIssue[]
   return [warn('type', `${plural(n, 'type value')} in your sample ${n > 1 ? 'have' : 'has'} no rule (${list}). The import would stop at line ${firstLine}.`)];
 };
 
+const DAY_MONTH_FORMATS: readonly DateFormatId[] = ['DD/MM/YYYY HH:mm', 'MM/DD/YYYY HH:mm'];
+
 const dateWarnings = (config: CustomImporterConfig, analysis: SampleAnalysis): ConfigIssue[] => {
   if (config.dateFormats.length === 0) return [];
   const unread = unreadDate(config, analysis.table);
-  return unread === undefined
-    ? []
-    : [warn('dates', `The selected date formats can’t read some dates in your sample, such as ${unread}.`)];
+  const ambiguous = sampleDateFit(config, analysis.table).dayMonthAmbiguous && config.dateFormats.some((f) => DAY_MONTH_FORMATS.includes(f));
+  return [
+    ...(unread === undefined ? [] : [warn('dates', `The selected date formats can’t read some dates in your sample, such as ${unread}.`)]),
+    ...(ambiguous ? [warn('dates', DAY_MONTH_WARNING)] : []),
+  ];
+};
+
+const NUMBER_ROLES: readonly ColumnRole[] = ['amount', 'total', 'price', 'fee'];
+
+/** Numbers written with the other decimal separator ("0,1032" read with a decimal point). Currency codes are left out. */
+const decimalWarnings = (config: CustomImporterConfig, table: Table): ConfigIssue[] => {
+  const values = NUMBER_ROLES.flatMap((role) => {
+    const column = columnForRole(config, role);
+    return column && table.headers.includes(column) ? columnValues(table, column).map((v) => v.replace(/[^\d.,-]/g, '')) : [];
+  });
+  const check = checkDecimalSeparator<CustomImporterConfig>(values, config.decimalSeparator, 'Values', (c, decimalSeparator) => ({ ...c, decimalSeparator }));
+  return check ? [warn('format', check.message, check.fix)] : [];
 };
 
 /** An embedded quote currency (the default) with plain numbers in the value column would drop every value. */
@@ -205,6 +223,7 @@ const rowWarnings = (config: CustomImporterConfig, table: Table): ConfigIssue[] 
 /** Things that look wrong against the loaded sample. They never block saving: other files may differ. */
 export const sampleWarnings = (config: CustomImporterConfig, analysis: SampleAnalysis): ConfigIssue[] => [
   ...dateWarnings(config, analysis),
+  ...decimalWarnings(config, analysis.table),
   ...rowWarnings(config, analysis.table),
   ...columnWarnings(config, analysis.headers),
   ...typeWarnings(config, analysis.table),

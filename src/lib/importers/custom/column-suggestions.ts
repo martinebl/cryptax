@@ -1,35 +1,17 @@
 import type { CustomImporterConfig } from '$lib/types';
-import { COLUMN_ROLES, columnForRole, rolesForColumn, setRole } from '$lib/importers/custom/column-roles';
+import { columnForRole, rolesForColumn, setRole } from '$lib/importers/custom/column-roles';
 import type { ColumnRole } from '$lib/importers/custom/column-roles';
+import type { NameHint } from '$lib/csv-editor/roles';
+import { MATCH, detectRoles, matchHeader } from '$lib/csv-editor/roles';
 
-const words = (header: string): string =>
-  header.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-
-/**
- * Lowercase words only, without bracketed qualifiers: "Total (incl. fees)" → "total",
- * "created_at" → "created at", "feeCurrency" → "fee currency".
- */
-const normalize = (header: string): string => words(header.replace(/\([^)]*\)/g, ' ')) || words(header);
-
-/**
- * How closely a header matches its pattern. When several headers point to one role, the
- * strongest match gets it (the leftmost on a tie): "Date" beats "Value Date", "Total" beats "Subtotal".
- */
-const EXACT = 0;
-const STARTS = 1;
-const QUALIFIED = 2;
-const CONTAINS = 3;
+const { exact: EXACT, starts: STARTS, qualified: QUALIFIED, contains: CONTAINS } = MATCH;
 
 const CURRENCY_WORD = '(currency|unit|ticker|symbol|asset|coin)';
 const DATE_WORD = '(date|time|timestamp|datetime)';
 const FEE_WORD = '(fees?|commission)';
 const AMOUNT_WORD = '(amount|quantity|qty|size|volume)';
 
-interface Hint {
-  role: ColumnRole;
-  pattern: RegExp;
-  strength: number;
-}
+type Hint = NameHint<ColumnRole>;
 
 const hint = (role: ColumnRole, pattern: RegExp, strength: number): Hint => ({ role, pattern, strength });
 
@@ -71,20 +53,8 @@ const HINTS: readonly Hint[] = [
   hint('notes', /^(notes?|description|memo|comments?|remarks?)$/, EXACT),
 ];
 
-interface Guess {
-  role: ColumnRole;
-  /** How closely the header matched: lower is better. */
-  strength: number;
-}
-
-const guess = (header: string): Guess | undefined => {
-  const n = normalize(header);
-  const found = HINTS.find(({ pattern }) => pattern.test(n));
-  return found && { role: found.role, strength: found.strength };
-};
-
 /** The role a header's name suggests, if any. */
-export const guessRole = (header: string): ColumnRole | undefined => guess(header)?.role;
+export const guessRole = (header: string): ColumnRole | undefined => matchHeader(HINTS, header)?.role;
 
 /**
  * A role the editor may fill in: not taken yet, and not set another way by the user (a fixed
@@ -108,18 +78,13 @@ export interface ColumnSuggestion {
  * Roles to suggest for headers without one, guessed from their names. Each open role goes to
  * its best-matching header (the first on a tie); the result is in header order.
  */
-export const suggestRoles = (c: CustomImporterConfig, headers: readonly string[]): ColumnSuggestion[] => {
-  const open = new Set(COLUMN_ROLES.filter((role) => isOpen(c, role)));
-  const candidates = headers.flatMap((column, order) => {
-    const g = rolesForColumn(c, column).length === 0 ? guess(column) : undefined;
-    return g && open.has(g.role) ? [{ column, order, ...g }] : [];
-  });
-  // Worst first, so the best candidate for each role is the last one written into the map.
-  const best = new Map(
-    candidates.sort((a, b) => b.strength - a.strength || b.order - a.order).map((x) => [x.role, x] as const),
-  );
-  return [...best.values()].sort((a, b) => a.order - b.order).map(({ column, role }) => ({ column, role }));
-};
+export const suggestRoles = (c: CustomImporterConfig, headers: readonly string[]): ColumnSuggestion[] =>
+  detectRoles({
+    headers,
+    nameHints: HINTS,
+    isOpen: (role) => isOpen(c, role),
+    isTaken: (column) => rolesForColumn(c, column).length > 0,
+  }).map(({ column, role }) => ({ column, role }));
 
 /** Gives every suggested column its role, through `setRole` so required columns stay in step. */
 export const applySuggestions = (c: CustomImporterConfig, suggestions: readonly ColumnSuggestion[]): CustomImporterConfig =>

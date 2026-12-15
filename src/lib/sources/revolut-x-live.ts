@@ -8,7 +8,7 @@ import type {
   Transaction,
 } from '$lib/types';
 import { isTauri } from '$lib/runtime';
-import { isFiat, isStablecoin } from '$lib/converters/fiat-currencies';
+import { isFiat, isStablecoin, stablecoinPeg } from '$lib/converters/fiat-currencies';
 
 /**
  * A historical order from Revolut X. A market/limit buy or sell is one order;
@@ -74,7 +74,7 @@ const sides = (base: string, quote: string, baseAmount: BigNumber, quoteAmount: 
  */
 const fiatFromQuote = (quote: string, quoteAmount: BigNumber) => {
   if (isFiat(quote)) return { fiatCurrency: quote.toUpperCase(), fiatValue: quoteAmount };
-  if (isStablecoin(quote)) return { fiatCurrency: 'USD', fiatValue: quoteAmount };
+  if (isStablecoin(quote)) return { fiatCurrency: stablecoinPeg(quote), fiatValue: quoteAmount };
   return {};
 };
 

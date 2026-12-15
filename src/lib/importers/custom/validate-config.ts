@@ -3,23 +3,16 @@ import { DATE_FORMAT_IDS, MATCH_MODES, ROW_KINDS } from '$lib/types';
 import { PREPROCESSORS } from '$lib/preprocessors';
 import { ROLE_LABELS } from '$lib/importers/custom/column-roles';
 import { isBlank } from '$lib/text';
+import type { EditorIssue } from '$lib/csv-editor/issues';
+import { invalidIssue, missingIssue } from '$lib/csv-editor/issues';
 
 /** The editor section an issue belongs to. */
 export type IssueSection = 'format' | 'columns' | 'dates' | 'type' | 'currencies';
 
-export interface ConfigIssue {
-  /** Errors block saving; warnings never do. */
-  sev: 'error' | 'warn';
-  /** For errors: `missing` = not filled in yet, `invalid` = filled in but wrong. */
-  kind?: 'missing' | 'invalid';
-  section: IssueSection;
-  /** The form field to mark, when the issue is about one. */
-  field?: 'name';
-  message: string;
-}
+export type ConfigIssue = EditorIssue<IssueSection, CustomImporterConfig>;
 
-const missing = (section: IssueSection, message: string): ConfigIssue => ({ sev: 'error', kind: 'missing', section, message });
-const invalid = (section: IssueSection, message: string): ConfigIssue => ({ sev: 'error', kind: 'invalid', section, message });
+const missing = (section: IssueSection, message: string): ConfigIssue => missingIssue(section, message);
+const invalid = (section: IssueSection, message: string): ConfigIssue => invalidIssue(section, message);
 
 const checkSchema = (c: CustomImporterConfig): ConfigIssue[] =>
   c.schemaVersion === 1 ? [] : [invalid('format', `Unsupported schema version ${c.schemaVersion}.`)];

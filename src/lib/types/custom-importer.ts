@@ -1,3 +1,5 @@
+import type { ValueSource } from '$lib/types/value-source';
+
 /**
  * Declarative description of a single-row-per-transaction CSV format.
  * Interpreted by `createCustomImporter` — built-in simple importers ship as
@@ -30,6 +32,7 @@ export type MatchMode = 'equals' | 'startsWith' | 'contains';
 
 export const MATCH_MODES: readonly MatchMode[] = ['equals', 'startsWith', 'contains'];
 
+/** Every date format any editor offers; each page picks its own list from the registry in `$lib/csv/dates`. */
 export type DateFormatId =
   | 'iso'
   | 'YYYY-MM-DD HH:mm:ss'
@@ -39,7 +42,13 @@ export type DateFormatId =
   | 'DD.MM.YYYY HH:mm'
   | 'D MMM YYYY, HH:mm[:ss]'
   | 'unix-s'
-  | 'unix-ms';
+  | 'unix-ms'
+  // Date only, for daily data such as prices.
+  | 'YYYY-MM-DD'
+  | 'MMM D, YYYY'
+  | 'DD/MM/YYYY'
+  | 'MM/DD/YYYY'
+  | 'DD.MM.YYYY';
 
 export const DATE_FORMAT_IDS: readonly DateFormatId[] = [
   'iso',
@@ -51,6 +60,11 @@ export const DATE_FORMAT_IDS: readonly DateFormatId[] = [
   'D MMM YYYY, HH:mm[:ss]',
   'unix-s',
   'unix-ms',
+  'YYYY-MM-DD',
+  'MMM D, YYYY',
+  'DD/MM/YYYY',
+  'MM/DD/YYYY',
+  'DD.MM.YYYY',
 ];
 
 export interface TypeRule {
@@ -64,11 +78,8 @@ export type RowTypeConfig =
   /** Rules are tried in order; first match wins. No match and no fallback → row error. */
   | { mode: 'column'; rules: TypeRule[]; fallback?: RowKind };
 
-export type QuoteCurrencySource =
-  | { mode: 'fixed'; value: string }
-  | { mode: 'column'; column: string }
-  /** Currency is part of the money cell itself: "$1,280.00", "€5", "500.00 DKK". */
-  | { mode: 'embedded' };
+/** Fixed, from a column, or part of the money cell itself: "$1,280.00", "€5", "500.00 DKK". */
+export type QuoteCurrencySource = Extract<ValueSource, { mode: 'fixed' | 'column' | 'embedded' }>;
 
 export type FeeCurrencySource =
   | QuoteCurrencySource
