@@ -173,7 +173,7 @@ const dateWarnings = (config: CustomImporterConfig, analysis: SampleAnalysis): C
   const unread = unreadDate(config, analysis.table);
   return unread === undefined
     ? []
-    : [warn('format', `The selected date formats can’t read some dates in your sample, such as ${unread}.`)];
+    : [warn('dates', `The selected date formats can’t read some dates in your sample, such as ${unread}.`)];
 };
 
 /** An embedded quote currency (the default) with plain numbers in the value column would drop every value. */

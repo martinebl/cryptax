@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { CustomImporterConfig } from '$lib/types';
+  import type { CustomImporterConfig, DateFormatId } from '$lib/types';
   import type { EditorMode, IssueSection } from '$lib/importers/custom';
   import {
     analyzeSample,
@@ -24,10 +24,12 @@
   import SampleFile from '$lib/components/importers/editor/SampleFile.svelte';
   import FormatSection from '$lib/components/importers/editor/FormatSection.svelte';
   import ColumnsSection from '$lib/components/importers/editor/ColumnsSection.svelte';
+  import DatesSection from '$lib/components/importers/editor/DatesSection.svelte';
   import TypeSection from '$lib/components/importers/editor/TypeSection.svelte';
   import CurrencySection from '$lib/components/importers/editor/CurrencySection.svelte';
   import StatusPanel from '$lib/components/importers/editor/StatusPanel.svelte';
   import PreviewPanel from '$lib/components/importers/editor/PreviewPanel.svelte';
+  import Callout from '$lib/components/common/Callout.svelte';
   import { plural } from '$lib/text';
   import { BODY, PRIMARY_BUTTON, SECONDARY_BUTTON } from '$lib/components/common/styles';
 
@@ -56,10 +58,15 @@
   let saveAttempted = $state(false);
   let saving = $state(false);
   let saveError = $state('');
+  /** The date format the editor picked from the sample, shown as a note until the user changes the formats. */
+  let autoPicked = $state<DateFormatId | undefined>(undefined);
 
   const analysis = $derived(sample ? analyzeSample(draft, sample.csv) : undefined);
   const rows = $derived(analysis ? previewRows(draft, analysis.table) : []);
   const coreMapped = $derived(draft.columns.date !== '' && draft.columns.asset !== '' && draft.columns.amount !== '');
+  /** A column's first sample value; undefined without a sample, when the sample lacks the column, or when it is blank. */
+  const firstValue = (column: string): string | undefined =>
+    analysis?.headers.includes(column) ? (analysis.table.rows[0]?.[column] ?? '').trim() || undefined : undefined;
   const typeStats = $derived(analysis ? sampleTypeStats(draft, analysis.table) : undefined);
 
   const errors = $derived(validateConfig(draft, takenNames));
@@ -85,9 +92,13 @@
     draft = fitDates(draft);
   };
 
-  /** Selects a date format that reads the sample, when the selected ones can't and the choice is unambiguous. */
-  const fitDates = (c: CustomImporterConfig): CustomImporterConfig =>
-    sample ? fitDateFormats(c, analyzeSample(c, sample.csv).table) : c;
+  /** Puts first a date format that reads the sample, when the selected ones can't and the choice is unambiguous. */
+  const fitDates = (c: CustomImporterConfig): CustomImporterConfig => {
+    if (!sample) return c;
+    const fitted = fitDateFormats(c, analyzeSample(c, sample.csv).table);
+    if (fitted !== c) autoPicked = fitted.dateFormats[0];
+    return fitted;
+  };
 
   const save = async () => {
     if (errors.length > 0) {
@@ -131,13 +142,10 @@
   </p>
 
   {#if fromBuiltin}
-    <div class="mb-4 flex items-start gap-3 rounded-xl border border-badge-blue-border bg-badge-blue-bg px-4 py-3.5" role="note">
-      <span aria-hidden="true" class="font-bold text-badge-blue">i</span>
-      <p class="text-sm leading-relaxed text-text-heading">
-        <strong>A copy of the built-in {fromBuiltin} importer.</strong> The built-in stays as it is. Until you change the columns that
-        identify this format, files will match both; on the Import page you can pick which one to use under Exchange format.
-      </p>
-    </div>
+    <Callout tone="info" icon="i" class="mb-4">
+      <strong>A copy of the built-in {fromBuiltin} importer.</strong> The built-in stays as it is. Until you change the columns that
+      identify this format, files will match both; on the Import page you can pick which one to use under Exchange format.
+    </Callout>
   {/if}
 
   <SampleFile
@@ -156,19 +164,27 @@
         {...section('format')}
         {nameError}
         hasSample={!!analysis}
-        fittingFormats={analysis ? fittingDateFormats(draft, analysis.table) : []}
       />
       <ColumnsSection
         bind:draft
         bind:listed
         {...section('columns')}
         {gentle}
+        fresh={mode === 'new'}
         headers={analysis?.headers ?? []}
         firstRow={analysis?.table.rows[0]}
         {fitDates}
       />
+      <DatesSection
+        bind:draft
+        bind:autoPicked
+        {...section('dates')}
+        hasSample={!!analysis}
+        firstDate={firstValue(draft.columns.date)}
+        fittingFormats={analysis ? fittingDateFormats(draft, analysis.table) : []}
+      />
       <TypeSection bind:draft {...section('type')} stats={typeStats} />
-      <CurrencySection bind:draft {...section('currencies')} examples={analysis ? workedExamples(rows) : undefined} />
+      <CurrencySection bind:draft {...section('currencies')} examples={analysis ? workedExamples(rows) : undefined} {firstValue} />
     </div>
 
     <aside

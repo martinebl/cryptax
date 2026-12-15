@@ -2,6 +2,7 @@
   import { DELIMITER_LABELS } from '$lib/components/importers/labels';
   import { plural } from '$lib/text';
   import { BODY, CARD, FIELD_TITLE, GHOST_BUTTON, PANEL_TITLE, SECONDARY_BUTTON } from '$lib/components/common/styles';
+  import Icon from '$lib/components/common/Icon.svelte';
 
   interface Props {
     /** Loaded sample, if any. */
@@ -45,9 +46,7 @@
       {large ? 'px-6 py-7' : 'px-5 py-4'}"
   >
     <input type="file" accept={ACCEPT} class="sr-only" aria-label="Sample file" onchange={pick} />
-    <svg aria-hidden="true" class="size-6 shrink-0 text-text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line>
-    </svg>
+    <Icon name="upload" class="size-6 text-text-muted" />
     <span class="min-w-60 flex-1">
       <span class="mb-0.5 block {FIELD_TITLE}">{large ? 'Start with a sample of the export' : 'No sample loaded'}</span>
       <span class="block {BODY}">

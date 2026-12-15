@@ -5,7 +5,7 @@ import { ROLE_LABELS } from '$lib/importers/custom/column-roles';
 import { isBlank } from '$lib/text';
 
 /** The editor section an issue belongs to. */
-export type IssueSection = 'format' | 'columns' | 'type' | 'currencies';
+export type IssueSection = 'format' | 'columns' | 'dates' | 'type' | 'currencies';
 
 export interface ConfigIssue {
   /** Errors block saving; warnings never do. */
@@ -58,8 +58,8 @@ const checkColumns = (c: CustomImporterConfig): ConfigIssue[] => {
 };
 
 const checkDates = (c: CustomImporterConfig): ConfigIssue[] => [
-  ...(c.dateFormats.length === 0 ? [missing('format', 'Pick at least one date format.')] : []),
-  ...c.dateFormats.filter((f) => !DATE_FORMAT_IDS.includes(f)).map((f) => invalid('format', `Unknown date format “${f}”.`)),
+  ...(c.dateFormats.length === 0 ? [missing('dates', 'Pick at least one date format.')] : []),
+  ...c.dateFormats.filter((f) => !DATE_FORMAT_IDS.includes(f)).map((f) => invalid('dates', `Unknown date format “${f}”.`)),
 ];
 
 const checkType = (c: CustomImporterConfig): ConfigIssue[] => {
@@ -117,8 +117,8 @@ export function validateConfig(config: CustomImporterConfig, takenNames: readonl
     ...checkSchema(config),
     ...checkName(config, takenNames),
     ...checkHeader(config),
-    ...checkDates(config),
     ...checkColumns(config),
+    ...checkDates(config),
     ...checkType(config),
     ...checkCurrencies(config),
     ...checkPreprocessors(config),

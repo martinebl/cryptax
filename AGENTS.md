@@ -5,21 +5,15 @@ Kryptally is a local-first, privacy-first cryptocurrency tax calculator. Tax rul
 ## Commands
 
 ```bash
-npm run check   # Type-check (svelte-check + tsc)
-npm run test    # Run all tests (vitest run)
-npm run test:watch # Run tests in watch mode
-npm run test:e2e   # Run Playwright end-to-end tests (e2e/) — NOT covered by `npm run test`
-npm run dev     # Start dev server
-npm run build   # Production build
-npm run preview # Preview production build
+npm run check    # Type-check (svelte-check + tsc)
+npm run test     # Run all tests (vitest run)
+npm run test:e2e # Run Playwright end-to-end tests (e2e/) — NOT covered by `npm run test`
 ```
 
 Rust backend (run in `src-tauri/`):
 
 ```bash
 cargo test    # Run Rust tests — NOT covered by `npm run test`
-cargo clippy  # Lint / idiom enforcement
-cargo fmt     # Format
 ```
 
 ## Stack
@@ -43,7 +37,6 @@ Modules expose functionality through barrel exports (`index.ts`). Use TypeScript
 - **Look up framework docs instead of guessing.** If a Tailwind class, Svelte API, or any library feature doesn't work as expected, fetch the official docs directly rather than iterating through guesses.
 - **Each module should have a clear, single responsibility.** Expose functionality across modules via TypeScript interfaces, not concrete implementations.
 - **BigNumber for all monetary/crypto amounts** — never native floats. This includes price maps (e.g. `Map<string, BigNumber>`), parsed CSV prices, rates, quantities, and any intermediate calculations.
-- **Test files** use `.test.ts` suffix, placed next to the code they test.
 - **Tax rules are JSON data** — the engine interprets them, no hardcoded country logic.
 - **Absolute imports** via `$lib` alias only — no relative paths.
 - **Functional style** — prefer map/filter/reduce, pure functions, `const` over `let`.
@@ -53,6 +46,9 @@ Modules expose functionality through barrel exports (`index.ts`). Use TypeScript
 - **Effects** - never use effects if it can be avoided. Use native change handlers bound to inputs, or derived states instead
 - **Magic numbers** - don't put random hardcoded numbers in styling or tailwind classes. The base tailwind numbers (like p-1) is fine, but custom px values, are almost always worth reusing as a spacing token configured in the theme. This also applies to color codes.
 - **No monolith components** - components are not supposed to be massive and unreadable. Once a component crosses 300 lines, consider splitting it up into smaller sub components
+- **Reuse before styling** - before writing a class list, check `$lib/components/common/` (Badge, Callout, Table, Icon…) and `common/styles.ts`. When the same combination of classes is needed a second time, add it to `styles.ts` or make a component instead of repeating it. Layout utilities (flex, gap, margins between blocks) can stay inline.
+- **Icons are files** - no inline `<svg>` in components. Put each icon in `src/lib/icons/<name>.svg` (named after what it shows, e.g. `eye.svg`) and draw it with `<Icon name="…" />`.
+- **Design handoffs are specs, not markup** - when implementing from a prototype or design file, build it from the existing components, style constants and theme tokens. Map the prototype's styles onto them; don't copy its inline styles across.
 
 ### Rust (Tauri backend)
 - **Avoid `mut`** — bindings are immutable by default; only add `let mut` when there is no way around it, or when the performance cost of using immutable copies is too high.
@@ -73,10 +69,6 @@ Modules expose functionality through barrel exports (`index.ts`). Use TypeScript
 1. Local CSV files (user-imported, fully offline)
 2. CoinGecko API (free tier, rate-limited, limited to ~1 year of history)
 3. Frankfurter API (fiat-to-fiat via ECB data)
-
-## No monorepo
-
-Single npm package. No workspace, no multi-package boundaries.
 
 ## Tauri
 

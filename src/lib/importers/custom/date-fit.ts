@@ -30,15 +30,15 @@ export const unreadDate = (config: CustomImporterConfig, table: Table): string |
   readableDates(config, table).find((d) => !readByOneOf(config, d));
 
 /**
- * Adds a format that reads the sample's dates when the selected ones can't read them all.
+ * Puts a format that reads the sample's dates first when the selected ones can't read them all.
  * Only when the choice is safe: if the fitting formats disagree on a date (day or month
- * first), the user picks. Returns the same config when nothing changes.
+ * first), the user picks. Formats already selected stay. Returns the same config when nothing changes.
  */
 export const fitDateFormats = (config: CustomImporterConfig, table: Table): CustomImporterConfig => {
   const dates = readableDates(config, table);
   if (dates.every((d) => readByOneOf(config, d))) return config;
   const candidates = fitting(config, dates);
   return candidates.length > 0 && agree(config, candidates, dates)
-    ? { ...config, dateFormats: [...config.dateFormats, candidates[0]] }
+    ? { ...config, dateFormats: [candidates[0], ...config.dateFormats] }
     : config;
 };

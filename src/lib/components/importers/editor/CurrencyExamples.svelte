@@ -2,7 +2,7 @@
   import type { CustomImporterConfig } from '$lib/types';
   import type { WorkedExample } from '$lib/importers/custom';
   import { describeExample } from '$lib/components/importers/labels';
-  import { BODY, PANEL_TITLE } from '$lib/components/common/styles';
+  import { BODY, INSET_PANEL, PANEL_TITLE } from '$lib/components/common/styles';
 
   interface Props {
     draft: CustomImporterConfig;
@@ -32,7 +32,7 @@
   });
 </script>
 
-<div class="mb-5 rounded-lg bg-bg-card px-3.5 py-3">
+<div class="mb-5 {INSET_PANEL}">
   <p class="{PANEL_TITLE} mb-2">{examples ? 'How your sample is read' : 'Example'}</p>
   {#if !examples}
     <p class={BODY}>{summary}</p>

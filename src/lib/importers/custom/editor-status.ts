@@ -46,18 +46,18 @@ export interface ChecklistItem {
 
 const isFilled = (s: string | undefined): boolean => !isBlank(s);
 
-/** What a new importer still needs, ticked off as it is filled in. */
+/** What a new importer still needs, in step order, ticked off as it is filled in. */
 export const checklist = (c: CustomImporterConfig, issues: readonly ConfigIssue[]): ChecklistItem[] => {
   const noneMissingIn = (section: IssueSection) => !issues.some((i) => isMissing(i) && i.section === section);
   const priced = isFilled(c.columns.total) || isFilled(c.columns.price);
   return [
     { label: 'A name', done: isFilled(c.name), section: 'format' },
-    { label: 'At least one date format', done: c.dateFormats.length > 0, section: 'format' },
     {
       label: 'Columns for Date, Asset and Amount',
       done: isFilled(c.columns.date) && isFilled(c.columns.asset) && isFilled(c.columns.amount),
       section: 'columns',
     },
+    { label: 'At least one date format', done: c.dateFormats.length > 0, section: 'dates' },
     { label: 'Where the transaction type comes from', done: noneMissingIn('type'), section: 'type' },
     ...(priced ? [{ label: 'The currency values are in', done: noneMissingIn('currencies'), section: 'currencies' as const }] : []),
   ];

@@ -33,8 +33,8 @@ describe('fittingDateFormats', () => {
 });
 
 describe('fitDateFormats', () => {
-  it('selects the one format that reads the sample when the selected ones do not', () => {
-    expect(fitDateFormats(config(), csv('19/11/2024 08:02')).dateFormats).toEqual(['iso', 'DD/MM/YYYY HH:mm']);
+  it('puts the one format that reads the sample first when the selected ones do not', () => {
+    expect(fitDateFormats(config(), csv('19/11/2024 08:02')).dateFormats).toEqual(['DD/MM/YYYY HH:mm']);
   });
 
   it('keeps the selection when it already reads every date', () => {
@@ -42,11 +42,11 @@ describe('fitDateFormats', () => {
     expect(fitDateFormats(c, csv('2024-11-19T08:02:00Z'))).toBe(c);
   });
 
-  it('picks the first fitting format when all of them read the dates the same way', () => {
+  it('picks the first fitting format, first in the list, when all of them read the dates the same way', () => {
     // Both the ISO and the space-separated format read this to the same instant.
     const fitted = fitDateFormats(config({ dateFormats: ['unix-s'] }), csv('2024-11-19 08:02:00'));
     expect(fitted.dateFormats).toHaveLength(2);
-    expect(fitted.dateFormats[0]).toBe('unix-s');
+    expect(fitted.dateFormats[1]).toBe('unix-s');
   });
 
   it('leaves the choice to the user when the dates read differently per format (day or month first)', () => {

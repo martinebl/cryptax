@@ -2,8 +2,10 @@
   import type { RowKind } from '$lib/types';
   import type { TypeStats } from '$lib/importers/custom';
   import KindBadge from '$lib/components/importers/editor/KindBadge.svelte';
+  import Badge from '$lib/components/common/Badge.svelte';
   import { plural } from '$lib/text';
   import { BODY, EMPTY_BOX, FIELD_DESC, FIELD_TITLE, LINK_BUTTON, MUTED_LINK_BUTTON, SECONDARY_BUTTON } from '$lib/components/common/styles';
+  import Icon from '$lib/components/common/Icon.svelte';
 
   interface Props {
     /** Undefined without a sample (or without a type column in it). */
@@ -18,11 +20,18 @@
   const unmatched = $derived(stats?.values.filter((v) => v.kind === undefined && v.value !== '').map((v) => v.value) ?? []);
 </script>
 
-<div class="min-w-60 flex-2">
-  <p class={FIELD_TITLE}>Values in your sample</p>
+<div class="min-w-60 flex-2 rounded-lg border border-dashed border-border bg-bg p-3.5">
+  <div class="mb-0.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+    <Icon name="eye" class="size-3.5 text-text" />
+    <p class="flex-1 {FIELD_TITLE}">Check against your sample</p>
+    <Badge variant="outlined" color="muted">Not editable</Badge>
+  </div>
   {#if stats}
-    <p class="mb-2.5 {FIELD_DESC}">What each value becomes with the rules as they are now.</p>
-    <ul class="overflow-hidden rounded-lg border border-border" aria-label="Type values in your sample">
+    <p class="mb-2.5 {FIELD_DESC}">
+      Every type value found in your sample, and what your rules turn it into right now. This isn’t saved and isn’t a list of rules: to
+      change a result, edit your rules, or use “Add a rule” to create one.
+    </p>
+    <ul class="overflow-hidden rounded-lg border border-border bg-surface" aria-label="Type values in your sample">
       {#each stats.values as v (v.value)}
         {@const viaFallback = v.ruleIndex < 0 && v.kind !== undefined}
         <li class="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-border-soft px-3 py-2 not-first:border-t {v.kind === undefined ? 'bg-danger-bg' : ''}">
@@ -31,10 +40,11 @@
           {#if v.value === ''}
             <span class="text-xs text-text-muted">uses the fallback</span>
           {:else if v.kind === undefined}
-            <button type="button" class={LINK_BUTTON} onclick={() => onadd([v.value])}>+ Add rule</button>
+            <button type="button" class={LINK_BUTTON} onclick={() => onadd([v.value])}>Add a rule</button>
           {:else if viaFallback}
-            <button type="button" class={MUTED_LINK_BUTTON} onclick={() => onadd([v.value])}>+ Add rule</button>
+            <button type="button" class={MUTED_LINK_BUTTON} onclick={() => onadd([v.value])}>Add a rule</button>
           {/if}
+          <span aria-hidden="true" class="text-text-muted">→</span>
           <KindBadge kind={v.kind} suffix={viaFallback && fallback ? ' (fallback)' : ''} />
         </li>
       {/each}

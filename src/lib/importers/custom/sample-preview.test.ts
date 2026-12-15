@@ -162,7 +162,7 @@ describe('sampleWarnings', () => {
 
   it('warns when no selected date format reads the sample', () => {
     expect(warningsFor({ ...config(), dateFormats: ['DD.MM.YYYY HH:mm'] })).toContain(
-      'warn format: The selected date formats can’t read some dates in your sample, such as 2023-04-11 09:14:02.',
+      'warn dates: The selected date formats can’t read some dates in your sample, such as 2023-04-11 09:14:02.',
     );
   });
 });
