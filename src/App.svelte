@@ -13,7 +13,8 @@
   import ImportersPage from '$lib/components/importers/ImportersPage.svelte'
   import TestResultsPage from '$lib/components/TestResultsPage.svelte'
   import CoinDisambiguator from '$lib/components/CoinDisambiguator.svelte'
-  import ThemeToggle from '$lib/components/common/ThemeToggle.svelte'
+  import AppHeader from '$lib/components/AppHeader.svelte'
+  import { PAGE_GUTTER } from '$lib/components/common/styles'
   import UpdateButton from '$lib/components/common/UpdateButton.svelte'
   import { availableCountries, findCountry, allowedCostBasisMethods } from '$lib/rules';
   import { createCustomImporterRepository, createIndexedDBStorage, createPriceRepository, createTransactionRepository } from '$lib/storage';
@@ -101,6 +102,7 @@
   setCurrentPriceFetcher(createCoinGeckoCurrentPriceFetcher(createFrankfurterFiatConverter()));
 
   let currentPage = $state('home');
+  let menuOpen = $state(false);
   let transactions = $state<Transaction[]>([]);
   let pendingTransactions = $state<Transaction[]>([]);
 
@@ -158,55 +160,9 @@
 </script>
 
 <div class="flex min-h-svh flex-col">
-  <!-- Nav -->
-  <header class="border-b border-border bg-surface">
-    <nav class="mx-auto flex h-16 max-w-page items-center justify-between px-6">
-      <button
-        class="flex cursor-pointer items-center gap-2.5 border-none bg-transparent"
-        onclick={() => navigate('home')}
-      >
-        <span class="flex size-7.5 items-center justify-center rounded-full bg-text-heading text-nav font-bold text-accent">K</span>
-        <span class="text-[19px] font-bold tracking-tight text-text-heading">Kryptally</span>
-      </button>
-      <div class="flex items-center gap-7 text-nav max-md:gap-5">
-        <button
-          class="cursor-pointer border-none bg-transparent transition-colors
-            {currentPage === 'home' ? 'font-semibold text-accent' : 'text-text-muted hover:text-text-heading'}"
-          onclick={() => navigate('home')}
-        >
-          Home
-        </button>
-        <button
-          class="border-none bg-transparent transition-colors
-            {countryConfig ? 'cursor-pointer hover:text-text-heading' : 'cursor-not-allowed opacity-40'}
-            {currentPage === 'import' ? 'font-semibold text-accent' : 'text-text-muted'}"
-          disabled={!countryConfig}
-          onclick={() => navigate('import')}
-        >
-          Import
-        </button>
-        <button
-          class="cursor-pointer border-none bg-transparent transition-colors
-            {currentPage === 'importers' ? 'font-semibold text-accent' : 'text-text-muted hover:text-text-heading'}"
-          onclick={() => navigate('importers')}
-        >
-          Importers
-        </button>
-        <button
-          class="border-none bg-transparent transition-colors
-            {countryConfig ? 'cursor-pointer hover:text-text-heading' : 'cursor-not-allowed opacity-40'}
-            {currentPage === 'results' ? 'font-semibold text-accent' : 'text-text-muted'}"
-          disabled={!countryConfig}
-          onclick={() => navigate('results')}
-        >
-          Results
-        </button>
-        <ThemeToggle />
-      </div>
-    </nav>
-  </header>
+  <AppHeader {currentPage} hasCountry={!!countryConfig} onNavigate={navigate} bind:menuOpen />
 
-  <main class="mx-auto w-full max-w-page px-6">
+  <main class="mx-auto w-full max-w-page {PAGE_GUTTER}" inert={menuOpen}>
     {#if currentPage === 'home'}
       <LandingPage
         onNavigate={navigate}
@@ -248,8 +204,8 @@
   </main>
 
   <!-- Footer -->
-  <footer class="mt-auto border-t border-border bg-surface">
-    <div class="mx-auto flex max-w-page flex-wrap items-center justify-between gap-4 px-6 py-7 text-meta text-text-muted">
+  <footer class="mt-auto border-t border-border bg-surface" inert={menuOpen}>
+    <div class="mx-auto flex max-w-page flex-col items-start gap-4 py-7 text-meta text-text-muted sm:flex-row sm:flex-wrap sm:items-center sm:justify-between {PAGE_GUTTER}">
       <span>Kryptally</span>
       <div class="flex flex-wrap items-center gap-4">
         <UpdateButton />

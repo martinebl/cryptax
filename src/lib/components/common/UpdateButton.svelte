@@ -77,7 +77,7 @@
         </button>
       {:else}
         <span>
-          Download it from <span class="font-mono select-all">{RELEASES_URL}</span>
+          Download it from <span class="font-mono break-all select-all">{RELEASES_URL}</span>
         </span>
       {/if}
 

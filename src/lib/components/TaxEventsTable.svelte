@@ -81,19 +81,29 @@
                 {signed(event.gainLoss)} <span class="text-text/40">{currency}</span>
             </td>
         {/snippet}
+        {#snippet compactRow(event)}
+            <span class="flex items-center gap-2">
+                <span class="font-mono text-text-heading">{event.date.toISOString().slice(0, 10)}</span>
+                <Badge color={event.type === 'income' ? 'blue' : 'amber'}>{eventTypeLabel(event)}</Badge>
+                <span class="ml-auto font-mono font-medium {valueColor(event.gainLoss)}">{signed(event.gainLoss)}</span>
+            </span>
+            <span class="mt-1 flex flex-wrap gap-x-2 text-xs">
+                <span class="font-mono text-text-heading">{event.amount.toFormat(6)} {event.asset}</span>
+                <span class="font-mono text-text-muted">proceeds {fmt(event.proceeds)} · cost {fmt(event.costBasis)}</span>
+            </span>
+        {/snippet}
         {#snippet expandedRow(event)}
             {@const totalConsumed = event.lots.reduce((s, u) => s.plus(u.amountUsed), new BigNumber(0))}
             {@const totalBasis = event.lots.reduce((s, u) => s.plus(u.amountUsed.times(u.lot.costBasisPerUnit)), new BigNumber(0))}
             {@const isPooled = event.lots.some((u) => isPooledAverage(u.lot.source))}
-            <td colspan="8" class="p-0">
                 <div class="border-t-2 border-accent">
                     <!-- Event summary header -->
-                    <div class="flex items-center justify-between gap-6 border-b border-border bg-surface px-5 py-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-border bg-surface px-5 py-3.5">
                         <div>
                             <div class="font-mono text-sm font-semibold text-text-heading">{event.asset} Disposal</div>
                             <div class="font-mono text-xs text-text">{event.date.toISOString().slice(0, 10)}</div>
                         </div>
-                        <div class="flex gap-9">
+                        <div class="flex flex-wrap gap-x-9 gap-y-2">
                             <div>
                                 <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-text-muted">Proceeds</div>
                                 <div class="font-mono text-sm text-text-heading">{fmt(event.proceeds)} <span class="text-text/40">{currency}</span></div>
@@ -184,7 +194,6 @@
                         </tfoot>
                     </table>
                 </div>
-            </td>
         {/snippet}
     </Table>
     {:else}
